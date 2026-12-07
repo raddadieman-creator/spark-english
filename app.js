@@ -7099,7 +7099,6 @@ function printRoster(students, mode){
     <p class="sig-top">التاريخ: ${now} · إجمالي الطالبات: ${students.length}</p>
     ${modeTip}
     ${classSections}
-    <p class="sig">تصميم: Research by Eman</p>
     ${autoPrint}
   </body></html>`);
   w.document.close();
@@ -7151,7 +7150,6 @@ function printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth){
       <thead><tr><th>الطالب · Student</th><th>Pre</th><th>Post</th><th>Δ Impact</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>
-    <p class="sig">تصميم: Research by Eman</p>
     <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
   </body></html>`);
   w.document.close();
@@ -7241,7 +7239,7 @@ const GUIDE = {
     { re: /\b(accessibility|large text|contrast|screen reader)/i, reply: "Open Accessibility in the top menu to turn on high contrast, larger text, transcripts, and adjust audio speed. Keyboard navigation and screen reader support are always on." },
     /* Playful */
     { re: /\b(joke|funny|fun)/i, reply: "Here's one: Why did the student bring a ladder to English class? To reach the Top Achievers board! 😄 Now back to practice." },
-    { re: /\b(who made|who built|who designed|made this)/i, reply: "Spark English was designed as part of a teacher platform project. Signature at the bottom: Research by Eman." },
+    { re: /\b(who made|who built|who designed|made this)/i, reply: "Spark English was designed as part of a teacher platform project." },
     { re: /\b(about you|yourself|robot|ai)/i, reply: "I'm Mira, a small helper built into this app. I don't connect to the internet — all my answers come from this app's content. That's why I'm quick, but limited to Super Goal 2 Term 1." }
   ],
   vocabularyIndex: null  /* built on demand */
