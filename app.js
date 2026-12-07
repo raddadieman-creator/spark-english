@@ -2996,11 +2996,31 @@ function mountAudioTestButton(){
   },[document.createTextNode("🔊")]);
   document.body.appendChild(fab);
 }
+/* Floating Home button — always visible from any page */
+function mountHomeFab(){
+  if(document.getElementById("home-fab")) return;
+  const fab = el("button",{
+    id:"home-fab",
+    class:"home-fab",
+    "aria-label":"الرئيسية · Home",
+    title:"Home",
+    onclick: function(){
+      try{
+        if(typeof showHome === "function"){
+          showHome();
+          window.scrollTo({top:0, behavior:"smooth"});
+        }
+      }catch(e){}
+    }
+  },[document.createTextNode("🏠")]);
+  document.body.appendChild(fab);
+}
 if(typeof document !== "undefined"){
   if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", mountAudioTestButton);
+    document.addEventListener("DOMContentLoaded", ()=>{ mountAudioTestButton(); mountHomeFab(); });
   } else {
     mountAudioTestButton();
+    mountHomeFab();
   }
 }
 
@@ -3101,6 +3121,89 @@ function hasArabicVoice(){
   if(!("speechSynthesis" in window)) return false;
   const v = window.speechSynthesis.getVoices() || [];
   return !!v.find(x=>/^ar/i.test(x.lang) || /arabic/i.test(x.name||""));
+}
+
+/* ============ Voice commands (Arabic) for Stars Class ============
+   Uses the browser's SpeechRecognition API to listen for Arabic commands
+   so blind students can navigate without touching the screen. */
+function hasVoiceRecognition(){
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+/* Normalize Arabic text for matching — removes diacritics, tatweel,
+   standardizes alif/yaa forms, strips spaces. */
+function normalizeArabic(s){
+  if(!s) return "";
+  return String(s)
+    .replace(/[ً-ٰٟۖ-ۭ]/g, "") /* diacritics */
+    .replace(/ـ/g, "") /* tatweel */
+    .replace(/[إأآا]/g, "ا")
+    .replace(/[ىي]/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+/* Build a VoiceCommandSession bound to a Stars-list container.
+   Returns start()/stop() controls. */
+function createStarsVoiceSession(opts){
+  if(!hasVoiceRecognition()) return null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = "ar-SA";
+  rec.continuous = true;
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+
+  const nameMap = opts.students.map(s=>({name:s.name, norm:normalizeArabic(s.name)}));
+  const commandWords = {
+    start: ["ابدئي","ابدأ","ادخلي","دخول","ابدا"],
+    back:  ["رجوع","ارجعي","رجعي","العوده"],
+    repeat:["اعيدي","اعد","كرري","مره اخرى"],
+    help:  ["المساعده","مساعده","الاوامر"]
+  };
+
+  function match(spoken){
+    const n = normalizeArabic(spoken);
+    /* Exact / substring on names */
+    let hit = nameMap.find(x=>n === x.norm || n.indexOf(x.norm) >= 0 || x.norm.indexOf(n) >= 0);
+    if(hit) return {kind:"name", name:hit.name};
+    /* First-word match on names (e.g. "ريم") */
+    const firstSpoken = n.split(" ")[0];
+    if(firstSpoken && firstSpoken.length >= 3){
+      hit = nameMap.find(x=>x.norm.split(" ")[0] === firstSpoken);
+      if(hit) return {kind:"name", name:hit.name};
+    }
+    /* Commands */
+    for(const key in commandWords){
+      if(commandWords[key].some(w=>n.indexOf(w) >= 0)) return {kind:key};
+    }
+    return null;
+  }
+
+  rec.onresult = (ev)=>{
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const r = ev.results[i];
+      if(!r.isFinal) continue;
+      let hit = null;
+      for(let a = 0; a < r.length && !hit; a++){
+        hit = match(r[a].transcript);
+      }
+      if(hit && opts.onCommand) opts.onCommand(hit, r[0].transcript);
+    }
+  };
+  rec.onerror = (ev)=>{
+    if(opts.onError) opts.onError(ev.error || "unknown");
+  };
+  rec.onend = ()=>{
+    if(opts.active && opts.autoRestart){
+      try{ rec.start(); }catch(e){}
+    } else if(opts.onEnd) opts.onEnd();
+  };
+
+  return {
+    start(){ try{ rec.start(); }catch(e){ if(opts.onError) opts.onError(e.message); } },
+    stop(){ try{ rec.stop(); }catch(e){} },
+    abort(){ try{ rec.abort(); }catch(e){} }
+  };
 }
 function stopSpeak(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
@@ -5721,6 +5824,77 @@ function showLogin(){
         /* Header hint — click/tap triggers the voice (hover works too on desktop after first click) */
         starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على اسمك مرّة واحدة لتختاريه، ثم اضغطي زر البدء"}));
 
+        /* Voice command panel — tap mic, say your name in Arabic */
+        if(hasVoiceRecognition()){
+          const mic = el("button",{
+            type:"button",
+            class:"stars-voice-mic",
+            "aria-label":"تفعيل الأوامر الصوتية"
+          },[document.createTextNode("🎙️ اضغطي للتحكم بصوتك")]);
+          const micStatus = el("div",{class:"stars-mic-status",style:"display:none"});
+          let session = null;
+          const state = { active:false };
+          const selectByName = (name)=>{
+            const btn = starsNameList.querySelector('.stars-name-btn[data-name="'+CSS.escape(name)+'"]');
+            if(btn) btn.click();
+          };
+          mic.onclick = function(){
+            if(state.active){
+              state.active = false;
+              if(session) session.abort();
+              mic.classList.remove("listening");
+              mic.firstChild.nodeValue = "🎙️ اضغطي للتحكم بصوتك";
+              micStatus.style.display = "none";
+              return;
+            }
+            state.active = true;
+            mic.classList.add("listening");
+            mic.firstChild.nodeValue = "🔴 أستمع... اضغطي للإيقاف";
+            micStatus.style.display = "";
+            micStatus.textContent = "قولي اسمك، مثل: ريم، أو ريماس، أو جود. ثم قولي: ابدئي";
+            session = createStarsVoiceSession({
+              students: classStudents,
+              active: true,
+              autoRestart: true,
+              onCommand: (hit)=>{
+                if(hit.kind === "name"){
+                  micStatus.textContent = "✅ اخترتِ: " + hit.name;
+                  selectByName(hit.name);
+                } else if(hit.kind === "start"){
+                  micStatus.textContent = "⏩ ابدئي";
+                  const startBtn = form.querySelector('button[type="submit"]');
+                  if(startBtn) startBtn.click();
+                } else if(hit.kind === "repeat"){
+                  const sel2 = starsNameList.querySelector(".stars-name-btn.selected");
+                  if(sel2){
+                    try{
+                      const u = new SpeechSynthesisUtterance(sel2.getAttribute("data-name"));
+                      u.lang = "ar-SA"; u.rate = 0.9;
+                      window.speechSynthesis.speak(u);
+                    }catch(e){}
+                  }
+                }
+              },
+              onError: (err)=>{
+                if(err === "not-allowed" || err === "service-not-allowed"){
+                  micStatus.textContent = "⚠️ يجب السماح باستخدام الميكروفون من المتصفح";
+                  state.active = false;
+                  mic.classList.remove("listening");
+                  mic.firstChild.nodeValue = "🎙️ اضغطي للتحكم بصوتك";
+                }
+              }
+            });
+            session.active = true;
+            /* Keep the session-level active flag in sync */
+            session.start();
+            /* onend uses opts.active via closure on createStarsVoiceSession —
+               we handle restart with the state object, so stop auto-restart
+               by overriding when state flips */
+          };
+          starsNameList.appendChild(mic);
+          starsNameList.appendChild(micStatus);
+        }
+
         /* First-tap primer: speak IMMEDIATELY inside the click handler.
            This is the magic that unblocks subsequent speech on iOS Safari and Chrome. */
         const primer = el("button",{
@@ -5764,6 +5938,7 @@ function showLogin(){
             "role":"radio",
             "aria-checked":"false",
             "aria-label":"الطالبة " + s.name,
+            "data-name": s.name,
             lang:"ar"
           },[
             el("span",{class:"stars-name-star","aria-hidden":"true",text:"⭐"}),
