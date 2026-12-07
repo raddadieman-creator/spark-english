@@ -3326,6 +3326,42 @@ function showHome(){
       el("button",{class:"btn btn-ghost",style:"padding:9px 16px",onclick:()=>showStudentReport(sess.name),text:"📄 My report · PDF"})
     ]));
     $main.appendChild(badgeRow);
+
+    /* Impact measurement banner — Pre or Post depending on state */
+    const preDone  = !!getImpactResult("pre",  sess.name);
+    const postDone = !!getImpactResult("post", sess.name);
+    const allUnitsDone = pct >= 80;
+    if(!preDone){
+      const preBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);margin-bottom:16px;direction:rtl"},[
+        el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
+          el("div",{},[
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذي القياس القبلي أولاً"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"اختبار قصير (١٥ سؤال، ٥ دقائق) قبل أن تبدئي الوحدات، ليقيس معلّمتكِ تطوّركِ لاحقاً."})
+          ]),
+          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدئي الاختبار · Start"})
+        ])
+      ]);
+      $main.appendChild(preBanner);
+    } else if(preDone && !postDone && allUnitsDone){
+      const postBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7FB,#FCE7F3);border:2px solid var(--rose);margin-bottom:16px;direction:rtl"},[
+        el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
+          el("div",{},[
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 خذي القياس البعدي"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"أحسنتِ! أنهيتِ الوحدات. خذي نفس الاختبار لنقيس كم تطوّرتِ."})
+          ]),
+          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدئي · Start"})
+        ])
+      ]);
+      $main.appendChild(postBanner);
+    } else if(preDone && postDone){
+      const pre  = getImpactResult("pre",  sess.name);
+      const post = getImpactResult("post", sess.name);
+      const delta = post.score - pre.score;
+      const sign = delta >= 0 ? "+" : "";
+      $main.appendChild(el("div",{class:"continue-card",style:"background:"+(delta>=0?"#DCFCE7":"#FEF3C7")+";border:2px solid "+(delta>=0?"#059669":"#D97706")+";margin-bottom:16px;direction:rtl;text-align:center",
+        text:"📈 أثركِ: "+sign+delta+" نقطة ("+pre.score+"٪ → "+post.score+"٪)"
+      }));
+    }
   }
 
   /* Reinforcement board — shown to everyone (student, guest). Collapsed by default on mobile to save vertical space */
@@ -5188,7 +5224,205 @@ function recordLoginForStreak(name){
   return st;
 }
 
-/* ============ Reinforcement badges (لوحة التعزيز) ============ */
+/* ============ Impact Measurement (قياس الأثر) ============
+   15 questions covering Super Goal 2 — Term 1, Units 1-8.
+   Students take identical pre- and post-tests; the delta is the impact. */
+const IMPACT_QUESTIONS = [
+  /* Unit 1 — Are You Here on Vacation (tourism vocab + present continuous) */
+  { id:"q1", unit:1, type:"vocab", q:"A person who visits a country for pleasure is a ______.",
+    options:["tourist","teacher","driver","farmer"], correct:0 },
+  { id:"q2", unit:1, type:"grammar", q:"Choose the correct form: 'Where ___ you from?'",
+    options:["is","are","am","do"], correct:1 },
+
+  /* Unit 2 — What Are They Making (food + present continuous for actions) */
+  { id:"q3", unit:2, type:"vocab", q:"Which word is a vegetable?",
+    options:["chicken","carrot","cheese","bread"], correct:1 },
+  { id:"q4", unit:2, type:"grammar", q:"'Look! She ___ a cake.' Complete the sentence.",
+    options:["make","makes","is making","made"], correct:2 },
+
+  /* Unit 3 — Who's Who (descriptions + present simple) */
+  { id:"q5", unit:3, type:"vocab", q:"Opposite of 'tall' is ______.",
+    options:["short","heavy","young","thin"], correct:0 },
+  { id:"q6", unit:3, type:"grammar", q:"'My sister ___ long hair.' Choose the correct verb.",
+    options:["have","has","is","are"], correct:1 },
+
+  /* Unit 4 — Favorite Pastimes (hobbies + like/love + -ing) */
+  { id:"q7", unit:4, type:"vocab", q:"Which activity is a pastime?",
+    options:["salt","reading","ceiling","afternoon"], correct:1 },
+  { id:"q8", unit:4, type:"grammar", q:"'I love ___ music.' Pick the correct form.",
+    options:["listen","to listening","listening","listens"], correct:2 },
+
+  /* Unit 5 — Is There Any Ice Cream (countable / uncountable + some / any) */
+  { id:"q9", unit:5, type:"grammar", q:"'There isn't ___ milk in the fridge.' Complete it.",
+    options:["some","any","a","the"], correct:1 },
+  { id:"q10", unit:5, type:"vocab", q:"Which is uncountable?",
+    options:["apple","water","book","car"], correct:1 },
+
+  /* Unit 6 — What Was It Like (past simple of 'be') */
+  { id:"q11", unit:6, type:"grammar", q:"'They ___ at the museum yesterday.' Use past 'be'.",
+    options:["is","are","were","was"], correct:2 },
+
+  /* Unit 7 — What Happened (past simple verbs) */
+  { id:"q12", unit:7, type:"grammar", q:"Past of 'go' is ______.",
+    options:["goed","went","gone","going"], correct:1 },
+  { id:"q13", unit:7, type:"vocab", q:"'She ___ her keys and couldn't open the door.'",
+    options:["lost","loved","learned","liked"], correct:0 },
+
+  /* Unit 8 — What's Wrong (health + should / shouldn't) */
+  { id:"q14", unit:8, type:"vocab", q:"If you have a sore throat, you have a problem with your ______.",
+    options:["foot","throat","finger","knee"], correct:1 },
+  { id:"q15", unit:8, type:"grammar", q:"'You ___ drink hot water for a sore throat.' Use advice.",
+    options:["should","shouldn't","must not","don't"], correct:0 }
+];
+
+/* Storage keys */
+const IMPACT_PRE_KEY  = "spark-impact-pre";   /* object: {studentName: {score, correct, total, answers, takenAt}} */
+const IMPACT_POST_KEY = "spark-impact-post";
+
+function getImpactStore(kind){
+  const key = kind === "pre" ? IMPACT_PRE_KEY : IMPACT_POST_KEY;
+  try{ return JSON.parse(localStorage.getItem(key) || "{}"); }catch(e){ return {}; }
+}
+function setImpactStore(kind, data){
+  const key = kind === "pre" ? IMPACT_PRE_KEY : IMPACT_POST_KEY;
+  try{ localStorage.setItem(key, JSON.stringify(data)); }catch(e){}
+}
+function getImpactResult(kind, studentName){
+  const store = getImpactStore(kind);
+  return store[studentName] || null;
+}
+function saveImpactResult(kind, studentName, result){
+  const store = getImpactStore(kind);
+  store[studentName] = result;
+  setImpactStore(kind, store);
+}
+
+/* Render the pre- or post-test page.
+   kind = "pre" blocks before units; "post" is available after all 8 units are completed. */
+function showImpactTest(kind){
+  clearMain();
+  const sess = AUTH.getSession();
+  if(!sess || sess.role !== "student"){
+    $main.appendChild(el("p",{text:"Please log in as a student to take the test."}));
+    return;
+  }
+  const studentName = sess.name;
+  const labelAr  = kind === "pre" ? "القياس القبلي" : "القياس البعدي";
+  const labelEn  = kind === "pre" ? "Pre-Test" : "Post-Test";
+  const intro = kind === "pre"
+    ? "هذا اختبار قصير قبل البدء، يساعد معلّمتكِ على قياس تطوّركِ لاحقاً. ١٥ سؤالاً، دون درجة تؤثّر عليكِ."
+    : "أحسنتِ! قد أنهيتِ الوحدات. هذا نفس الاختبار السابق لنقيس كم تطوّرتِ.";
+  $main.appendChild(el("h2",{class:"page-title",text:"📊 "+labelAr+" · "+labelEn}));
+  $main.appendChild(el("p",{class:"page-sub",dir:"rtl",text:intro}));
+
+  const state = { answers:{}, current:0 };
+  const total = IMPACT_QUESTIONS.length;
+
+  const card = el("div",{class:"card",style:"max-width:640px;margin:0 auto"});
+  const progress = el("div",{class:"quiz-progress"});
+  card.appendChild(progress);
+  const progressBar = el("div",{class:"progress-bar"},[el("div",{class:"progress-bar-fill"})]);
+  card.appendChild(progressBar);
+  const questionWrap = el("div",{style:"margin-top:18px"});
+  card.appendChild(questionWrap);
+  const navRow = el("div",{style:"display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap"});
+  card.appendChild(navRow);
+  $main.appendChild(card);
+
+  function renderQuestion(){
+    const q = IMPACT_QUESTIONS[state.current];
+    progress.textContent = "Question " + (state.current+1) + " of " + total;
+    progressBar.firstChild.style.width = ((state.current+1)/total*100) + "%";
+    questionWrap.innerHTML = "";
+    questionWrap.appendChild(el("div",{style:"font-size:11px;color:#64748B;font-weight:700;letter-spacing:.5px;margin-bottom:6px",text:"UNIT "+q.unit+" · "+q.type.toUpperCase()}));
+    questionWrap.appendChild(el("h3",{style:"margin:0 0 14px;font-size:19px",text:q.q}));
+    q.options.forEach((opt, i)=>{
+      const selected = state.answers[q.id] === i;
+      const optBtn = el("button",{
+        class:"option" + (selected ? " selected" : ""),
+        onclick:()=>{
+          state.answers[q.id] = i;
+          renderQuestion();
+        },
+        text:(String.fromCharCode(65+i))+". "+opt
+      });
+      questionWrap.appendChild(optBtn);
+    });
+
+    navRow.innerHTML = "";
+    const backBtn = el("button",{
+      class:"btn btn-ghost",
+      onclick:()=>{ if(state.current > 0){ state.current--; renderQuestion(); } },
+      text:"◀ Back"
+    });
+    if(state.current === 0) backBtn.disabled = true;
+    navRow.appendChild(backBtn);
+
+    if(state.current < total - 1){
+      navRow.appendChild(el("button",{
+        class:"btn btn-core",
+        onclick:()=>{
+          if(state.answers[q.id] == null){ announce("Please pick an answer first."); return; }
+          state.current++;
+          renderQuestion();
+        },
+        text:"Next ▶"
+      }));
+    } else {
+      navRow.appendChild(el("button",{
+        class:"btn btn-access",
+        onclick:()=>{
+          /* Allow submit even if some blanks — count unanswered as wrong */
+          let correct = 0;
+          IMPACT_QUESTIONS.forEach(qq=>{
+            if(state.answers[qq.id] === qq.correct) correct++;
+          });
+          const score = Math.round(correct/total*100);
+          const result = {
+            score, correct, total,
+            answers: state.answers,
+            takenAt: Date.now()
+          };
+          saveImpactResult(kind, studentName, result);
+          renderResult(score, correct, total);
+        },
+        text:"Submit · أرسلي"
+      }));
+    }
+  }
+
+  function renderResult(score, correct, total){
+    questionWrap.innerHTML = "";
+    navRow.innerHTML = "";
+    progress.textContent = "";
+    progressBar.firstChild.style.width = "100%";
+    const congrats = el("div",{style:"text-align:center;padding:14px 0"});
+    congrats.appendChild(el("div",{style:"font-size:48px;margin-bottom:8px",text:"🎉"}));
+    congrats.appendChild(el("h3",{style:"margin:0 0 8px;font-size:22px",text:"Thank you!"}));
+    congrats.appendChild(el("p",{dir:"rtl",style:"color:#334155;margin:0 0 14px",
+      text: kind === "pre"
+        ? "شكراً لكِ! درجتكِ القبلية: "+score+"٪ ("+correct+"/"+total+"). يمكنكِ الآن البدء بالوحدات."
+        : "درجتكِ البعدية: "+score+"٪ ("+correct+"/"+total+"). معلّمتكِ ستشاهد الفرق في لوحتها."
+    }));
+    const pre  = getImpactResult("pre", studentName);
+    const post = getImpactResult("post", studentName);
+    if(pre && post){
+      const delta = post.score - pre.score;
+      const sign = delta >= 0 ? "+" : "";
+      congrats.appendChild(el("div",{
+        style:"background:"+(delta>=0?"#DCFCE7":"#FEF3C7")+";color:"+(delta>=0?"#065F46":"#78350F")+";padding:12px 18px;border-radius:12px;font-weight:800;font-size:18px",
+        text:"📈 الأثر: "+sign+delta+" نقطة ("+pre.score+"٪ → "+post.score+"٪)"
+      }));
+    }
+    card.appendChild(congrats);
+    const btns = el("div",{style:"display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"});
+    btns.appendChild(el("button",{class:"btn btn-core",onclick:showHome,text:"🏠 Home"}));
+    btns.appendChild(el("button",{class:"btn btn-ghost",onclick:()=>showImpactTest(kind),text:"Retake"}));
+    card.appendChild(btns);
+  }
+
+  renderQuestion();
+}
 const BADGES = [
   { id:"first_step", emoji:"🌱", name:"First Steps",     desc:"Complete your first Core Lesson" },
   { id:"first_mission", emoji:"🎯", name:"First Mission", desc:"Complete any Accessible Mission" },
@@ -6387,12 +6621,139 @@ function showTeacherDashboard(){
     el("button",{class:"btn btn-ghost",onclick:showAccessibility,text:"⚙ Settings (Mira Q&A, email)"})
   ]));
 
+  /* ========= Impact Measurement (قياس الأثر) ========= */
+  const impactCard = el("div",{class:"card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);direction:rtl"});
+  impactCard.appendChild(el("h3",{style:"text-align:right;margin:0 0 6px;font-size:20px",text:"📊 قياس الأثر · Impact Measurement"}));
+  impactCard.appendChild(el("p",{style:"margin:0 0 14px;color:#334155;font-size:14px;text-align:right",text:"الفرق بين الاختبار القبلي والبعدي لكل طالبة. اضغطي زر الطباعة لتوليد PDF للمراجعة أو ملف الإنجاز."}));
+
+  /* Compute class-wide aggregates */
+  let totalPre = 0, totalPost = 0, nPre = 0, nPost = 0, nBoth = 0, totalDelta = 0;
+  const rows = students.map(s=>{
+    const pre  = getImpactResult("pre", s.name);
+    const post = getImpactResult("post", s.name);
+    if(pre){ totalPre += pre.score; nPre++; }
+    if(post){ totalPost += post.score; nPost++; }
+    if(pre && post){ nBoth++; totalDelta += (post.score - pre.score); }
+    return { name:s.name, pre: pre ? pre.score : null, post: post ? post.score : null };
+  });
+  const avgPre   = nPre   ? Math.round(totalPre/nPre)   : 0;
+  const avgPost  = nPost  ? Math.round(totalPost/nPost) : 0;
+  const avgDelta = nBoth  ? Math.round(totalDelta/nBoth): 0;
+
+  /* Summary stats */
+  const sumRow = el("div",{style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px"});
+  const makeStat = (label, value, color)=>{
+    const d = el("div",{style:"background:#fff;border-radius:12px;padding:12px;text-align:center;border:1px solid var(--line)"});
+    d.appendChild(el("div",{style:"font-size:26px;font-weight:900;color:"+color,text:value}));
+    d.appendChild(el("div",{style:"font-size:12px;color:#64748B;font-weight:700;margin-top:2px",text:label}));
+    return d;
+  };
+  sumRow.appendChild(makeStat("متوسط القبلي · Avg Pre",  avgPre+"%",  "#1D4ED8"));
+  sumRow.appendChild(makeStat("متوسط البعدي · Avg Post", avgPost+"%", "#EC4899"));
+  sumRow.appendChild(makeStat("متوسط الأثر · Avg Impact", (avgDelta>=0?"+":"")+avgDelta+" pts", avgDelta>=0?"#059669":"#DC2626"));
+  sumRow.appendChild(makeStat("أنهت الاختبارين · Both",  nBoth+"/"+students.length, "#6D28D9"));
+  impactCard.appendChild(sumRow);
+
+  /* Per-student table */
+  if(students.length){
+    const table = el("div",{style:"background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line)"});
+    const header = el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr;background:#F8FAFC;padding:10px 14px;font-weight:800;font-size:13px;direction:ltr"});
+    header.appendChild(el("div",{text:"Student"}));
+    header.appendChild(el("div",{style:"text-align:center",text:"Pre"}));
+    header.appendChild(el("div",{style:"text-align:center",text:"Post"}));
+    header.appendChild(el("div",{style:"text-align:center",text:"Δ Impact"}));
+    table.appendChild(header);
+    rows.forEach((r,i)=>{
+      const row = el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 14px;font-size:14px;direction:ltr;"+(i%2===1?"background:#FAFAFA;":"")});
+      row.appendChild(el("div",{style:"font-weight:700",text:r.name}));
+      row.appendChild(el("div",{style:"text-align:center;color:"+(r.pre!=null?"#1D4ED8":"#CBD5E1"),text: r.pre!=null ? r.pre+"%" : "—"}));
+      row.appendChild(el("div",{style:"text-align:center;color:"+(r.post!=null?"#EC4899":"#CBD5E1"),text: r.post!=null ? r.post+"%" : "—"}));
+      let deltaCell;
+      if(r.pre!=null && r.post!=null){
+        const d = r.post - r.pre;
+        deltaCell = el("div",{style:"text-align:center;font-weight:800;color:"+(d>=0?"#059669":"#DC2626"),text:(d>=0?"+":"")+d});
+      } else {
+        deltaCell = el("div",{style:"text-align:center;color:#CBD5E1",text:"—"});
+      }
+      row.appendChild(deltaCell);
+      table.appendChild(row);
+    });
+    impactCard.appendChild(table);
+  } else {
+    impactCard.appendChild(el("p",{style:"color:#64748B;text-align:right",text:"لا توجد طالبات بعد."}));
+  }
+
+  /* Print report */
+  impactCard.appendChild(el("div",{style:"display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-start"},[
+    el("button",{class:"btn btn-core",onclick:()=>printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth),text:"🖨 طباعة تقرير الأثر · Print PDF"}),
+    el("button",{class:"btn btn-ghost",onclick:()=>{
+      if(confirm("هل تريدين مسح جميع نتائج القياس القبلي والبعدي؟ (لا يمكن التراجع)")){
+        try{ localStorage.removeItem(IMPACT_PRE_KEY); localStorage.removeItem(IMPACT_POST_KEY); }catch(e){}
+        showTeacherDashboard();
+      }
+    },style:"color:var(--warn)",text:"مسح النتائج"})
+  ]));
+  $main.appendChild(impactCard);
+
   /* Reinforcement board — shows all badges students can earn (preview for teacher) */
   const previewCard = el("div",{style:"background:#F5F3FF;border:1px dashed var(--skills);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:var(--skills);font-weight:600"},[
     el("span",{text:"👇 Students see this reinforcement board on their home page. All badges are locked until they earn them."})
   ]);
   $main.appendChild(previewCard);
   $main.appendChild(renderReinforceBoard(""));
+}
+
+/* Printable impact report — opens a styled window and triggers print */
+function printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth){
+  const now = new Date().toLocaleDateString("ar-SA");
+  const w = window.open("", "_blank");
+  if(!w){ alert("Pop-up blocked. Please allow pop-ups to print."); return; }
+  const rowsHtml = rows.map(r=>{
+    const pre = r.pre!=null ? r.pre+"%" : "—";
+    const post = r.post!=null ? r.post+"%" : "—";
+    let delta = "—", color = "#94A3B8";
+    if(r.pre!=null && r.post!=null){
+      const d = r.post - r.pre;
+      delta = (d>=0?"+":"")+d;
+      color = d>=0 ? "#059669" : "#DC2626";
+    }
+    return "<tr><td style=\"font-weight:700\">"+r.name+"</td><td style=\"text-align:center\">"+pre+"</td><td style=\"text-align:center\">"+post+"</td><td style=\"text-align:center;color:"+color+";font-weight:800\">"+delta+"</td></tr>";
+  }).join("");
+  const sign = avgDelta>=0 ? "+" : "";
+  w.document.write(`<!DOCTYPE html>
+  <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Impact Report — Spark English</title>
+  <style>
+    body{font-family:"Atkinson Hyperlegible","Inter",sans-serif;padding:30px;color:#17243C;max-width:900px;margin:0 auto}
+    h1{font-size:24px;margin:0 0 4px}
+    .sub{color:#64748B;margin:0 0 20px;font-size:14px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+    .stat{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:14px;text-align:center}
+    .stat .v{font-size:26px;font-weight:900}
+    .stat .l{font-size:11px;color:#64748B;font-weight:700;margin-top:4px}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th{background:#1D4ED8;color:#fff;padding:10px;text-align:right;font-size:13px}
+    th:not(:first-child){text-align:center}
+    td{padding:9px 10px;border-bottom:1px solid #E2E8F0;font-size:13.5px;direction:ltr;text-align:right}
+    tr:nth-child(even) td{background:#F8FAFC}
+    .sig{margin-top:30px;color:#64748B;font-size:12px;text-align:center;border-top:1px dashed #E2E8F0;padding-top:12px}
+  </style></head>
+  <body>
+    <h1>📊 تقرير قياس الأثر · Impact Measurement Report</h1>
+    <p class="sub">Spark English · Super Goal 2 · Term 1 · ${now}</p>
+    <div class="stats">
+      <div class="stat"><div class="v" style="color:#1D4ED8">${avgPre}%</div><div class="l">متوسط القبلي · Avg Pre</div></div>
+      <div class="stat"><div class="v" style="color:#EC4899">${avgPost}%</div><div class="l">متوسط البعدي · Avg Post</div></div>
+      <div class="stat"><div class="v" style="color:${avgDelta>=0?"#059669":"#DC2626"}">${sign}${avgDelta}</div><div class="l">متوسط الأثر · Avg Impact</div></div>
+      <div class="stat"><div class="v" style="color:#6D28D9">${nBoth}</div><div class="l">طالبات أكملن الاختبارين</div></div>
+    </div>
+    <table>
+      <thead><tr><th>الطالبة · Student</th><th>Pre</th><th>Post</th><th>Δ Impact</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <p class="sig">تصميم: Research by Eman</p>
+    <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
+  </body></html>`);
+  w.document.close();
 }
 
 /* ============ MIRA — AI GUIDE ============ */
