@@ -2923,25 +2923,67 @@ function speak(text, cb){
   window.speechSynthesis.speak(u);
 }
 
-/* Speak Arabic text — picks an Arabic voice when available */
+/* Track whether the user has gestured yet — browsers block speech before that */
+let _ttsPrimed = false;
+function primeTTS(){
+  if(_ttsPrimed) return;
+  _ttsPrimed = true;
+  if(!("speechSynthesis" in window)) return;
+  try{
+    /* Silent utterance warms up the engine and loads voices */
+    const warm = new SpeechSynthesisUtterance(" ");
+    warm.volume = 0; warm.rate = 1;
+    window.speechSynthesis.speak(warm);
+    /* Trigger voices refresh */
+    const vs = window.speechSynthesis.getVoices();
+    if(vs && vs.length) _voices = vs;
+  }catch(e){}
+}
+/* Prime on any first user interaction, not just the one we targeted */
+["pointerdown","touchstart","keydown"].forEach(ev=>{
+  document.addEventListener(ev, primeTTS, {once:false, passive:true, capture:true});
+});
+
+/* Speak Arabic text — picks an Arabic voice when available.
+   Robust against: voices not loaded, autoplay block, and repeated-cancel bug on Chrome. */
 function speakArabic(text, cb){
   if(!("speechSynthesis" in window)){
     if(cb) cb();
     return;
   }
-  try{ window.speechSynthesis.cancel(); }catch(e){}
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ar-SA";
-  u.rate = 0.88; u.pitch = 1; u.volume = 1;
-  const voices = (_voices && _voices.length) ? _voices : (window.speechSynthesis.getVoices() || []);
-  /* Prefer Saudi Arabic, then any Arabic, then let the browser choose */
-  const arVoice = voices.find(v=>/^ar-SA/i.test(v.lang))
-                || voices.find(v=>/^ar/i.test(v.lang));
-  if(arVoice){ u.voice = arVoice; u.lang = arVoice.lang; }
-  u.onend = ()=>{ currentSpeech = null; if(cb) cb(); };
-  u.onerror = ()=>{ currentSpeech = null; if(cb) cb(); };
-  currentSpeech = u;
-  window.speechSynthesis.speak(u);
+  const ss = window.speechSynthesis;
+  /* Only cancel if actively speaking — pointless cancel() calls can lock the queue on Chrome */
+  if(ss.speaking || ss.pending){
+    try{ ss.cancel(); }catch(e){}
+  }
+  const doSpeak = ()=>{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-SA";
+    u.rate = 0.9; u.pitch = 1; u.volume = 1;
+    const voices = ss.getVoices() || [];
+    if(voices.length) _voices = voices;
+    const arVoice = voices.find(v=>/^ar-SA/i.test(v.lang))
+                  || voices.find(v=>/^ar/i.test(v.lang))
+                  || voices.find(v=>/arabic/i.test(v.name||""));
+    if(arVoice){ u.voice = arVoice; u.lang = arVoice.lang || "ar-SA"; }
+    u.onend = ()=>{ currentSpeech = null; if(cb) cb(); };
+    u.onerror = ()=>{ currentSpeech = null; if(cb) cb(); };
+    currentSpeech = u;
+    try{ ss.speak(u); }catch(e){ if(cb) cb(); }
+  };
+  /* If voices aren't loaded yet, wait for them once */
+  const voicesNow = ss.getVoices();
+  if(!voicesNow || voicesNow.length === 0){
+    const onVoices = ()=>{
+      ss.removeEventListener("voiceschanged", onVoices);
+      doSpeak();
+    };
+    ss.addEventListener("voiceschanged", onVoices);
+    /* Fallback: fire speak anyway after 400ms in case the event never fires */
+    setTimeout(doSpeak, 400);
+  } else {
+    doSpeak();
+  }
 }
 function stopSpeak(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
@@ -3046,7 +3088,7 @@ function showHome(){
       <span class="promo-star" aria-hidden="true">⭐</span>
       <span class="promo-text">
         <span class="promo-main">كوني من النجوم!</span>
-        <span class="promo-sub">Join · ادخلي باسمك</span>
+        <span class="promo-sub">Join · ابدئي باسمك</span>
       </span>
       <span class="promo-arrow" aria-hidden="true">←</span>
     `;
@@ -5559,8 +5601,25 @@ function showLogin(){
       /* Helper: render the Stars (class A) voice-first name list */
       const renderStarsList = (classStudents)=>{
         starsNameList.innerHTML = "";
-        /* Header hint */
-        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ مرّري إصبعك على الاسم لسماعه، ثم اضغطي لتدخلي"}));
+        /* Header hint — click/tap triggers the voice (hover works too on desktop after first click) */
+        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على الاسم مرّة لسماعه، ومرّة أخرى للتأكيد"}));
+
+        /* First-tap primer button: a visible “tap to enable voice” so autoplay-blocked
+           browsers prime the speech engine before the first name is read. */
+        const primer = el("button",{
+          type:"button",
+          class:"stars-voice-primer",
+          "aria-label":"اضغطي هنا لتفعيل الصوت"
+        },[document.createTextNode("🔊 اضغطي هنا أولاً لتفعيل الصوت")]);
+        let primed = false;
+        primer.addEventListener("click", ()=>{
+          primeTTS();
+          try{ speakArabic("تم تفعيل الصوت. الآن اضغطي على اسمك."); }catch(e){}
+          primed = true;
+          primer.style.display = "none";
+        });
+        starsNameList.appendChild(primer);
+
         classStudents.forEach(s=>{
           const btn = el("button",{
             type:"button",
@@ -5573,25 +5632,35 @@ function showLogin(){
             el("span",{class:"stars-name-star","aria-hidden":"true",text:"⭐"}),
             el("span",{class:"stars-name-text",text:s.name})
           ]);
+          /* Track per-button "already heard once" so first tap speaks, second confirms */
+          btn.dataset.heard = "0";
           const speakName = ()=>{
+            primeTTS();
             try{ speakArabic("الطالبة " + s.name); }catch(e){}
           };
+          /* Hover/focus still trigger it on desktop (after priming) */
           btn.addEventListener("mouseenter", speakName);
           btn.addEventListener("focus", speakName);
-          btn.addEventListener("touchstart", (e)=>{ speakName(); }, {passive:true});
           btn.addEventListener("click", ()=>{
-            /* Mark aria state and write into hidden select */
+            primeTTS();
+            if(btn.dataset.heard === "0"){
+              /* First click: just speak the name */
+              btn.dataset.heard = "1";
+              speakName();
+              return;
+            }
+            /* Second click: confirm selection */
             starsNameList.querySelectorAll(".stars-name-btn").forEach(b=>{
               b.classList.remove("selected");
               b.setAttribute("aria-checked","false");
+              b.dataset.heard = "0";
             });
             btn.classList.add("selected");
             btn.setAttribute("aria-checked","true");
             sel.innerHTML = "";
             sel.appendChild(el("option",{value:s.name,text:s.name,selected:"selected"}));
             sel.value = s.name;
-            /* Announce chosen name clearly */
-            try{ speakArabic("اخترتِ " + s.name + ". اضغطي زر الدخول."); }catch(e){}
+            try{ speakArabic("اخترتِ " + s.name + ". اضغطي زر البدء."); }catch(e){}
           });
           starsNameList.appendChild(btn);
         });
@@ -5631,7 +5700,7 @@ function showLogin(){
       /* Initial rollout: password-free student login. Teacher can enable per-student passwords later. */
       form.appendChild(el("div",{class:"auth-hint",style:"margin:6px 0 14px;background:var(--mint-soft);padding:10px 14px;border-radius:10px;color:#065F46;font-weight:600",text:"✨ Quick entry — just pick your name and go!"}));
 
-      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center",text:"Enter · ادخلي"}));
+      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center",text:"Start · ابدئي"}));
     }
 
     form.addEventListener("submit", e=>{

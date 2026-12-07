@@ -1702,6 +1702,28 @@ body.large .hero h2{font-size:38px}
   text-align:center; direction:rtl; line-height:1.5;
   margin-bottom:4px;
 }
+.stars-voice-primer{
+  background:linear-gradient(135deg, #10B981, #059669);
+  color:#fff; border:none; border-radius:14px;
+  padding:14px 18px; font-size:17px; font-weight:800;
+  cursor:pointer; font-family:inherit;
+  box-shadow:0 4px 14px rgba(16,185,129,.3);
+  animation:primerPulse 1.8s ease-in-out infinite;
+  margin-bottom:8px;
+}
+.stars-voice-primer:hover,
+.stars-voice-primer:focus-visible{
+  background:linear-gradient(135deg, #059669, #047857);
+  outline:3px solid #F59E0B; outline-offset:3px;
+}
+@keyframes primerPulse{
+  0%,100%{transform:scale(1); box-shadow:0 4px 14px rgba(16,185,129,.3)}
+  50%{transform:scale(1.03); box-shadow:0 6px 22px rgba(16,185,129,.5)}
+}
+@media(prefers-reduced-motion:reduce){
+  .stars-voice-primer{animation:none}
+}
+
 .stars-name-btn{
   display:flex; align-items:center; gap:14px;
   padding:16px 20px; min-height:60px;
