@@ -6658,44 +6658,81 @@ function showTeacherDashboard(){
     el("div",{class:"stat-card"},[el("span",{class:"big",text:AUTH.listStudents().filter(s=>s.accessibilityBundle).length}),el("span",{class:"label",text:"Accessibility students"})])
   ]));
 
-  /* Student table */
-  const roster = el("div",{class:"card"});
-  roster.appendChild(el("h3",{text:"Class roster"}));
+  /* ========== Class roster — grouped by class in collapsible sections ========== */
+  const roster = el("div",{class:"card",dir:"rtl"});
+  const rosterHead = el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px"});
+  rosterHead.appendChild(el("h3",{style:"margin:0;text-align:right",text:"📋 كشف الفصول · Class Roster"}));
+  const printActions = el("div",{style:"display:flex;gap:6px;flex-wrap:wrap"});
+  printActions.appendChild(el("button",{class:"btn btn-core",style:"padding:8px 14px;font-size:13px",onclick:()=>printRoster(students, "view"),text:"👁 عرض"}));
+  printActions.appendChild(el("button",{class:"btn btn-skills",style:"padding:8px 14px;font-size:13px",onclick:()=>printRoster(students, "print"),text:"🖨 طباعة"}));
+  printActions.appendChild(el("button",{class:"btn btn-access",style:"padding:8px 14px;font-size:13px",onclick:()=>printRoster(students, "pdf"),text:"📄 PDF"}));
+  rosterHead.appendChild(printActions);
+  roster.appendChild(rosterHead);
+
   if(!students.length){
-    roster.appendChild(el("p",{style:"color:#64748B",text:"No students yet. Add one below."}));
+    roster.appendChild(el("p",{style:"color:#64748B;text-align:right",text:"لا توجد طالبات مسجلات بعد. أضف طالبة من الأسفل."}));
   } else {
-    const list = el("div",{class:"leaderboard"});
+    /* Group by class */
+    const byClass = {};
     students.forEach(s=>{
-      const p = calculateAchievement(s.name);
-      const t = achievementTier(p);
-      const streak = getStreakFor(s.name);
-      const row = el("div",{class:"leader-row"},[
-        el("div",{class:"leader-rank",text:"👤"}),
-        el("div",{class:"leader-info"},[
-          el("div",{class:"leader-name",text:s.name + (s.accessibilityBundle?" · 🦯 a11y":"")}),
-          el("div",{class:"leader-stats",text: t.name+" · 🔥 "+(streak.count||0)+"/"+ (streak.max||0) +" days · pwd: "+(s.pwdPlain||"—")})
-        ]),
-        el("div",{style:"display:flex;flex-direction:column;gap:6px;align-items:flex-end"},[
-          el("span",{class:"leader-pct",text:p+"%"}),
-          el("div",{style:"display:flex;gap:4px"},[
-            el("button",{class:"btn btn-ghost",style:"padding:4px 10px;font-size:12px",onclick:()=>showStudentReport(s.name),text:"Report"}),
-            el("button",{class:"btn btn-ghost",style:"padding:4px 10px;font-size:12px",onclick:()=>{
-              const newPwd = AUTH.regeneratePassword(s.name);
-              alert("New password for "+s.name+": "+newPwd);
-              showTeacherDashboard();
-            },text:"New pwd"}),
-            el("button",{class:"btn btn-ghost",style:"padding:4px 10px;font-size:12px;color:var(--warn)",onclick:()=>{
-              if(confirm("Remove "+s.name+"? Her progress on this device will be deleted.")){
-                AUTH.removeStudent(s.name);
-                showTeacherDashboard();
-              }
-            },text:"Remove"})
-          ])
-        ])
-      ]);
-      list.appendChild(row);
+      const k = s.class != null && s.class !== "" ? String(s.class) : "—";
+      if(!byClass[k]) byClass[k] = [];
+      byClass[k].push(s);
     });
-    roster.appendChild(list);
+    const sortedClasses = Object.keys(byClass).sort((a,b)=>{
+      const na = Number(a), nb = Number(b);
+      if(!isNaN(na) && !isNaN(nb)) return na - nb;
+      if(!isNaN(na)) return -1;
+      if(!isNaN(nb)) return 1;
+      return a.localeCompare(b);
+    });
+    sortedClasses.forEach(classKey=>{
+      /* Sort students alphabetically inside each class */
+      byClass[classKey].sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+      const classGroup = el("details",{class:"class-group"});
+      const classLabel = classKey === "A"
+        ? "⭐ قسم النجوم · Stars Class"
+        : "الفصل " + classKey + " · Class " + classKey;
+      const summary = el("summary",{class:"class-summary"});
+      summary.innerHTML = `<span><b>${classLabel}</b></span><span class="class-count">${byClass[classKey].length} طالبات</span>`;
+      classGroup.appendChild(summary);
+
+      /* Table of students in this class */
+      const table = el("div",{class:"roster-table"});
+      const header = el("div",{class:"roster-header"});
+      header.appendChild(el("div",{text:"#"}));
+      header.appendChild(el("div",{style:"text-align:right",text:"الاسم"}));
+      header.appendChild(el("div",{style:"text-align:center",text:"كلمة المرور"}));
+      header.appendChild(el("div",{style:"text-align:center",text:"الإنجاز"}));
+      header.appendChild(el("div",{style:"text-align:center",text:"إجراءات"}));
+      table.appendChild(header);
+
+      byClass[classKey].forEach((s, i)=>{
+        const p = calculateAchievement(s.name);
+        const row = el("div",{class:"roster-row"});
+        row.appendChild(el("div",{class:"r-idx",text:(i+1)}));
+        row.appendChild(el("div",{style:"text-align:right;font-weight:700",text:s.name + (s.accessibilityBundle?" · 🦯":"")}));
+        row.appendChild(el("div",{class:"r-pwd",text:(s.pwdPlain || "—")}));
+        row.appendChild(el("div",{class:"r-pct",text:p+"%"}));
+        const actions = el("div",{class:"r-actions"});
+        actions.appendChild(el("button",{title:"تقرير",onclick:()=>showStudentReport(s.name),text:"📄"}));
+        actions.appendChild(el("button",{title:"كلمة مرور جديدة",onclick:()=>{
+          const newPwd = AUTH.regeneratePassword(s.name);
+          alert("كلمة المرور الجديدة لـ "+s.name+": "+newPwd);
+          showTeacherDashboard();
+        },text:"🔑"}));
+        actions.appendChild(el("button",{title:"حذف",style:"color:var(--warn)",onclick:()=>{
+          if(confirm("حذف "+s.name+"؟ سيُمسح تقدمها على هذا الجهاز.")){
+            AUTH.removeStudent(s.name);
+            showTeacherDashboard();
+          }
+        },text:"🗑"}));
+        row.appendChild(actions);
+        table.appendChild(row);
+      });
+      classGroup.appendChild(table);
+      roster.appendChild(classGroup);
+    });
   }
   $main.appendChild(roster);
 
@@ -6719,25 +6756,6 @@ function showTeacherDashboard(){
     showTeacherDashboard();
   },text:"+ Add student"}));
   $main.appendChild(addCard);
-
-  /* Print password slips */
-  if(students.length){
-    const printCard = el("div",{class:"card"},[
-      el("h3",{text:"📇 Password slips (give to students)"}),
-      el("p",{style:"margin:0 0 10px;color:#475569",text:"Print this section and hand each student her slip."})
-    ]);
-    const slips = el("div",{class:"password-slips"});
-    students.forEach(s=>{
-      slips.appendChild(el("div",{class:"password-slip"},[
-        el("div",{class:"slip-name",text:"👤 "+s.name}),
-        el("div",{class:"slip-pwd",text:s.pwdPlain || "—"}),
-        el("div",{class:"slip-info",text:"Spark English · Keep private"})
-      ]));
-    });
-    printCard.appendChild(slips);
-    printCard.appendChild(el("button",{class:"btn btn-core",style:"margin-top:12px",onclick:()=>window.print(),text:"🖨 Print password slips"}));
-    $main.appendChild(printCard);
-  }
 
   /* Top Achievers quick access */
   $main.appendChild(el("div",{style:"display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;margin-bottom:16px"},[
@@ -6778,7 +6796,51 @@ function showTeacherDashboard(){
   sumRow.appendChild(makeStat("أنهت الاختبارين · Both",  nBoth+"/"+students.length, "#6D28D9"));
   impactCard.appendChild(sumRow);
 
-  /* Per-student table */
+  /* === Visual 1: Class-level before/after bar chart === */
+  if(nBoth > 0 || nPre > 0){
+    const chartWrap = el("div",{class:"impact-chart-wrap",dir:"ltr"});
+    chartWrap.appendChild(el("div",{class:"impact-chart-title",text:"📊 Class Pre vs Post · مقارنة الصف"}));
+    chartWrap.appendChild(buildClassImpactChart(avgPre, avgPost));
+    const chartLegend = el("div",{class:"impact-legend-chart"});
+    chartLegend.innerHTML = '<span><span class="imp-sw" style="background:#1D4ED8"></span>قبلي · Pre</span><span><span class="imp-sw" style="background:#EC4899"></span>بعدي · Post</span>';
+    chartWrap.appendChild(chartLegend);
+    impactCard.appendChild(chartWrap);
+  }
+
+  /* === Visual 2: Per-student bar chart (SVG) === */
+  const studentsWithBoth = rows.filter(r=>r.pre!=null && r.post!=null);
+  if(studentsWithBoth.length > 0){
+    const perChart = el("div",{class:"impact-chart-wrap",dir:"ltr"});
+    perChart.appendChild(el("div",{class:"impact-chart-title",text:"📈 Per-Student Impact · الأثر لكل طالبة"}));
+    perChart.appendChild(buildPerStudentChart(studentsWithBoth));
+    const chartLegend2 = el("div",{class:"impact-legend-chart"});
+    chartLegend2.innerHTML = '<span><span class="imp-sw" style="background:#1D4ED8"></span>قبلي · Pre</span><span><span class="imp-sw" style="background:#EC4899"></span>بعدي · Post</span>';
+    perChart.appendChild(chartLegend2);
+    impactCard.appendChild(perChart);
+  }
+
+  /* === Visual 3: Before/After side-by-side cards === */
+  if(studentsWithBoth.length > 0){
+    const baCard = el("div",{class:"before-after-card",dir:"rtl"});
+    baCard.appendChild(el("h4",{style:"margin:0 0 10px;text-align:right;font-size:15px",text:"🔄 قبل / بعد · Before / After"}));
+    const baLabels = el("div",{class:"ba-labels"});
+    baLabels.innerHTML = '<div>القياس القبلي · Pre</div><div>الأثر · Δ</div><div>القياس البعدي · Post</div>';
+    baCard.appendChild(baLabels);
+    studentsWithBoth.forEach(r=>{
+      const delta = r.post - r.pre;
+      const sign = delta >= 0 ? "+" : "";
+      const arrow = delta >= 0 ? "↑" : "↓";
+      const row = el("div",{class:"before-after-grid"});
+      row.appendChild(el("div",{class:"ba-name",text:r.name}));
+      row.appendChild(el("div",{class:"ba-pre",text:r.pre+"%"}));
+      row.appendChild(el("div",{class:"ba-arrow"+(delta<0?" negative":""),text:arrow+" "+sign+delta}));
+      row.appendChild(el("div",{class:"ba-post",text:r.post+"%"}));
+      baCard.appendChild(row);
+    });
+    impactCard.appendChild(baCard);
+  }
+
+  /* === Per-student numeric table (as before) === */
   if(students.length){
     const table = el("div",{style:"background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line)"});
     const header = el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr;background:#F8FAFC;padding:10px 14px;font-weight:800;font-size:13px;direction:ltr"});
@@ -6828,6 +6890,221 @@ function showTeacherDashboard(){
 }
 
 /* Printable impact report — opens a styled window and triggers print */
+/* Build a two-bar class-level comparison chart */
+function buildClassImpactChart(avgPre, avgPost){
+  const W = 320, H = 180;
+  const padL = 36, padR = 10, padT = 14, padB = 30;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+  const maxY = 100;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("class","impact-chart");
+  svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Class average pre vs post comparison");
+  /* Gridlines */
+  [0,25,50,75,100].forEach(v=>{
+    const y = padT + chartH - (v/maxY)*chartH;
+    const gridline = document.createElementNS("http://www.w3.org/2000/svg","line");
+    gridline.setAttribute("x1", padL); gridline.setAttribute("x2", padL+chartW);
+    gridline.setAttribute("y1", y); gridline.setAttribute("y2", y);
+    gridline.setAttribute("class","gridline");
+    svg.appendChild(gridline);
+    const yLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+    yLabel.setAttribute("x", padL-6); yLabel.setAttribute("y", y+3);
+    yLabel.setAttribute("text-anchor","end");
+    yLabel.setAttribute("class","bar-label");
+    yLabel.textContent = v + "%";
+    svg.appendChild(yLabel);
+  });
+  const axisL = document.createElementNS("http://www.w3.org/2000/svg","line");
+  axisL.setAttribute("x1", padL); axisL.setAttribute("x2", padL);
+  axisL.setAttribute("y1", padT); axisL.setAttribute("y2", padT+chartH);
+  axisL.setAttribute("class","axis-line");
+  svg.appendChild(axisL);
+  const axisB = document.createElementNS("http://www.w3.org/2000/svg","line");
+  axisB.setAttribute("x1", padL); axisB.setAttribute("x2", padL+chartW);
+  axisB.setAttribute("y1", padT+chartH); axisB.setAttribute("y2", padT+chartH);
+  axisB.setAttribute("class","axis-line");
+  svg.appendChild(axisB);
+  /* Two bars — Pre, Post */
+  const barW = 80;
+  const gap = (chartW - 2*barW) / 3;
+  const data = [
+    { label:"Pre",  value:avgPre,  cls:"bar-pre",  x: padL + gap },
+    { label:"Post", value:avgPost, cls:"bar-post", x: padL + 2*gap + barW }
+  ];
+  data.forEach(d=>{
+    const h = (d.value/maxY)*chartH;
+    const y = padT + chartH - h;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    rect.setAttribute("x", d.x); rect.setAttribute("y", y);
+    rect.setAttribute("width", barW); rect.setAttribute("height", h);
+    rect.setAttribute("rx", 4);
+    rect.setAttribute("class", d.cls);
+    svg.appendChild(rect);
+    const valLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+    valLabel.setAttribute("x", d.x + barW/2); valLabel.setAttribute("y", y+14);
+    valLabel.setAttribute("text-anchor","middle");
+    valLabel.setAttribute("class","bar-value");
+    valLabel.textContent = d.value + "%";
+    svg.appendChild(valLabel);
+    const xLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+    xLabel.setAttribute("x", d.x + barW/2); xLabel.setAttribute("y", padT+chartH+16);
+    xLabel.setAttribute("text-anchor","middle");
+    xLabel.setAttribute("class","bar-label");
+    xLabel.setAttribute("style","font-weight:700;fill:#334155");
+    xLabel.textContent = d.label;
+    svg.appendChild(xLabel);
+  });
+  return svg;
+}
+
+/* Build a per-student grouped bar chart (Pre & Post next to each other per student) */
+function buildPerStudentChart(data){
+  const perGroup = 55, barW = 22, innerGap = 2;
+  const padL = 36, padR = 10, padT = 14, padB = 60;
+  const chartH = 150;
+  const chartW = Math.max(300, data.length * perGroup);
+  const W = chartW + padL + padR;
+  const H = chartH + padT + padB;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W);
+  svg.setAttribute("class","impact-chart");
+  svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Per-student pre vs post bar chart");
+  const maxY = 100;
+  [0,25,50,75,100].forEach(v=>{
+    const y = padT + chartH - (v/maxY)*chartH;
+    const gridline = document.createElementNS("http://www.w3.org/2000/svg","line");
+    gridline.setAttribute("x1", padL); gridline.setAttribute("x2", padL+chartW);
+    gridline.setAttribute("y1", y); gridline.setAttribute("y2", y);
+    gridline.setAttribute("class","gridline");
+    svg.appendChild(gridline);
+    const yLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+    yLabel.setAttribute("x", padL-6); yLabel.setAttribute("y", y+3);
+    yLabel.setAttribute("text-anchor","end");
+    yLabel.setAttribute("class","bar-label");
+    yLabel.textContent = v + "%";
+    svg.appendChild(yLabel);
+  });
+  const axisB = document.createElementNS("http://www.w3.org/2000/svg","line");
+  axisB.setAttribute("x1", padL); axisB.setAttribute("x2", padL+chartW);
+  axisB.setAttribute("y1", padT+chartH); axisB.setAttribute("y2", padT+chartH);
+  axisB.setAttribute("class","axis-line");
+  svg.appendChild(axisB);
+  data.forEach((d, i)=>{
+    const groupX = padL + i*perGroup + (perGroup - 2*barW - innerGap)/2;
+    const preH  = (d.pre/maxY)*chartH;
+    const postH = (d.post/maxY)*chartH;
+    /* Pre bar */
+    const preRect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    preRect.setAttribute("x", groupX); preRect.setAttribute("y", padT+chartH-preH);
+    preRect.setAttribute("width", barW); preRect.setAttribute("height", preH);
+    preRect.setAttribute("rx", 3); preRect.setAttribute("class","bar-pre");
+    svg.appendChild(preRect);
+    /* Post bar */
+    const postRect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    postRect.setAttribute("x", groupX+barW+innerGap); postRect.setAttribute("y", padT+chartH-postH);
+    postRect.setAttribute("width", barW); postRect.setAttribute("height", postH);
+    postRect.setAttribute("rx", 3); postRect.setAttribute("class","bar-post");
+    svg.appendChild(postRect);
+    /* Name label rotated */
+    const nameLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+    const cx = groupX + barW + innerGap/2;
+    nameLabel.setAttribute("x", cx); nameLabel.setAttribute("y", padT+chartH+10);
+    nameLabel.setAttribute("text-anchor","end");
+    nameLabel.setAttribute("class","bar-label");
+    nameLabel.setAttribute("transform", `rotate(-35 ${cx} ${padT+chartH+10})`);
+    const shortName = d.name.length > 14 ? d.name.slice(0,13)+"…" : d.name;
+    nameLabel.textContent = shortName;
+    svg.appendChild(nameLabel);
+  });
+  return svg;
+}
+
+/* Open a printable roster grouped by class. mode: "view" | "print" | "pdf".
+   All three open the same styled window; "print" auto-fires window.print,
+   "pdf" fires it and relies on the user picking 'Save as PDF' in the dialog. */
+function printRoster(students, mode){
+  const now = new Date().toLocaleDateString("ar-SA");
+  const w = window.open("", "_blank");
+  if(!w){ alert("الرجاء السماح بالنوافذ المنبثقة لعرض/طباعة الكشف."); return; }
+  const byClass = {};
+  students.forEach(s=>{
+    const k = s.class != null && s.class !== "" ? String(s.class) : "—";
+    if(!byClass[k]) byClass[k] = [];
+    byClass[k].push(s);
+  });
+  const sortedKeys = Object.keys(byClass).sort((a,b)=>{
+    const na = Number(a), nb = Number(b);
+    if(!isNaN(na) && !isNaN(nb)) return na - nb;
+    if(!isNaN(na)) return -1;
+    if(!isNaN(nb)) return 1;
+    return a.localeCompare(b);
+  });
+
+  const classSections = sortedKeys.map(k=>{
+    byClass[k].sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+    const classLabel = k === "A"
+      ? "⭐ قسم النجوم · Stars Class"
+      : "الفصل " + k + " · Class " + k;
+    const rows = byClass[k].map((s,i)=>
+      `<tr><td>${i+1}</td><td class="name">${s.name}${s.accessibilityBundle?' · 🦯':''}</td><td class="pwd">${s.pwdPlain || "—"}</td></tr>`
+    ).join("");
+    return `
+      <section class="cls">
+        <h2>${classLabel} <span class="count">(${byClass[k].length} طالبات)</span></h2>
+        <table>
+          <thead><tr><th class="idx">#</th><th>الاسم · Name</th><th class="pwd-h">كلمة المرور · Password</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </section>`;
+  }).join("");
+
+  const autoPrint = (mode === "print" || mode === "pdf")
+    ? "<script>window.onload = () => setTimeout(() => window.print(), 300);<\\/script>"
+    : "";
+  const modeTip = mode === "pdf"
+    ? "<p class='tip'>💡 في نافذة الطباعة، اختر «حفظ بصيغة PDF» من قائمة الطابعة.</p>"
+    : "";
+
+  w.document.write(`<!DOCTYPE html>
+  <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Class Roster — Spark English</title>
+  <style>
+    @page{margin:14mm}
+    body{font-family:"Atkinson Hyperlegible","Inter","Tahoma",sans-serif;padding:24px;color:#17243C;max-width:900px;margin:0 auto;background:#fff}
+    h1{font-size:22px;margin:0 0 4px}
+    .sub{color:#64748B;margin:0 0 4px;font-size:13px}
+    .sig-top{margin:0 0 20px;font-size:12px;color:#94A3B8}
+    .tip{background:#FEF3C7;border:1px dashed #F59E0B;border-radius:8px;padding:8px 12px;font-size:13px;color:#78350F;margin:0 0 16px}
+    section.cls{margin-bottom:22px;page-break-inside:avoid}
+    h2{font-size:17px;margin:0 0 8px;background:linear-gradient(135deg,#1D4ED8,#6D28D9);color:#fff;padding:9px 14px;border-radius:8px}
+    h2 .count{font-size:12px;font-weight:600;opacity:.9;margin-inline-start:6px}
+    table{width:100%;border-collapse:collapse}
+    th{background:#F1F5F9;padding:8px 10px;text-align:right;font-size:13px;color:#334155;border-bottom:2px solid #CBD5E1}
+    th.idx{width:38px;text-align:center}
+    th.pwd-h{width:160px;text-align:center}
+    td{padding:8px 10px;border-bottom:1px solid #E2E8F0;font-size:14px}
+    td.name{font-weight:700;text-align:right}
+    td.pwd{text-align:center;font-family:monospace;font-size:17px;font-weight:800;color:#1D4ED8;letter-spacing:2px}
+    tr:nth-child(even) td{background:#F8FAFC}
+    .sig{margin-top:30px;color:#64748B;font-size:11px;text-align:center;border-top:1px dashed #E2E8F0;padding-top:12px}
+    @media print{.tip{display:none}}
+  </style></head>
+  <body>
+    <h1>📋 كشف الفصول · Class Roster</h1>
+    <p class="sub">Spark English · Super Goal 2 · Grade 8 · Term 1</p>
+    <p class="sig-top">التاريخ: ${now} · إجمالي الطالبات: ${students.length}</p>
+    ${modeTip}
+    ${classSections}
+    <p class="sig">تصميم: Research by Eman</p>
+    ${autoPrint}
+  </body></html>`);
+  w.document.close();
+}
+
 function printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth){
   const now = new Date().toLocaleDateString("ar-SA");
   const w = window.open("", "_blank");
