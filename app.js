@@ -2923,67 +2923,37 @@ function speak(text, cb){
   window.speechSynthesis.speak(u);
 }
 
-/* Track whether the user has gestured yet — browsers block speech before that */
-let _ttsPrimed = false;
-function primeTTS(){
-  if(_ttsPrimed) return;
-  _ttsPrimed = true;
+/* Simple, direct Arabic speech — MUST be called inside a user gesture (click).
+   No cancel, no setTimeout, no voiceschanged wait — iOS Safari blocks any async path. */
+function speakArabic(text){
   if(!("speechSynthesis" in window)) return;
-  try{
-    /* Silent utterance warms up the engine and loads voices */
-    const warm = new SpeechSynthesisUtterance(" ");
-    warm.volume = 0; warm.rate = 1;
-    window.speechSynthesis.speak(warm);
-    /* Trigger voices refresh */
-    const vs = window.speechSynthesis.getVoices();
-    if(vs && vs.length) _voices = vs;
-  }catch(e){}
-}
-/* Prime on any first user interaction, not just the one we targeted */
-["pointerdown","touchstart","keydown"].forEach(ev=>{
-  document.addEventListener(ev, primeTTS, {once:false, passive:true, capture:true});
-});
-
-/* Speak Arabic text — picks an Arabic voice when available.
-   Robust against: voices not loaded, autoplay block, and repeated-cancel bug on Chrome. */
-function speakArabic(text, cb){
-  if(!("speechSynthesis" in window)){
-    if(cb) cb();
-    return;
-  }
   const ss = window.speechSynthesis;
-  /* Only cancel if actively speaking — pointless cancel() calls can lock the queue on Chrome */
-  if(ss.speaking || ss.pending){
-    try{ ss.cancel(); }catch(e){}
-  }
-  const doSpeak = ()=>{
+  try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "ar-SA";
-    u.rate = 0.9; u.pitch = 1; u.volume = 1;
+    u.rate = 0.9;
+    u.pitch = 1;
+    u.volume = 1;
     const voices = ss.getVoices() || [];
-    if(voices.length) _voices = voices;
     const arVoice = voices.find(v=>/^ar-SA/i.test(v.lang))
                   || voices.find(v=>/^ar/i.test(v.lang))
                   || voices.find(v=>/arabic/i.test(v.name||""));
-    if(arVoice){ u.voice = arVoice; u.lang = arVoice.lang || "ar-SA"; }
-    u.onend = ()=>{ currentSpeech = null; if(cb) cb(); };
-    u.onerror = ()=>{ currentSpeech = null; if(cb) cb(); };
-    currentSpeech = u;
-    try{ ss.speak(u); }catch(e){ if(cb) cb(); }
-  };
-  /* If voices aren't loaded yet, wait for them once */
-  const voicesNow = ss.getVoices();
-  if(!voicesNow || voicesNow.length === 0){
-    const onVoices = ()=>{
-      ss.removeEventListener("voiceschanged", onVoices);
-      doSpeak();
-    };
-    ss.addEventListener("voiceschanged", onVoices);
-    /* Fallback: fire speak anyway after 400ms in case the event never fires */
-    setTimeout(doSpeak, 400);
-  } else {
-    doSpeak();
-  }
+    if(arVoice){ u.voice = arVoice; }
+    ss.speak(u);
+  }catch(e){}
+}
+/* Prime Speech Synthesis once per page — called inside the first click handler */
+let _ttsPrimed = false;
+function primeTTS(){
+  if(_ttsPrimed || !("speechSynthesis" in window)) return;
+  _ttsPrimed = true;
+  try{ window.speechSynthesis.getVoices(); }catch(e){}
+}
+/* Returns true if any Arabic voice is available on this device */
+function hasArabicVoice(){
+  if(!("speechSynthesis" in window)) return false;
+  const v = window.speechSynthesis.getVoices() || [];
+  return !!v.find(x=>/^ar/i.test(x.lang) || /arabic/i.test(x.name||""));
 }
 function stopSpeak(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
@@ -5604,20 +5574,40 @@ function showLogin(){
         /* Header hint — click/tap triggers the voice (hover works too on desktop after first click) */
         starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على الاسم مرّة لسماعه، ومرّة أخرى للتأكيد"}));
 
-        /* First-tap primer button: a visible “tap to enable voice” so autoplay-blocked
-           browsers prime the speech engine before the first name is read. */
+        /* First-tap primer: speak IMMEDIATELY inside the click handler.
+           This is the magic that unblocks subsequent speech on iOS Safari and Chrome. */
         const primer = el("button",{
           type:"button",
           class:"stars-voice-primer",
-          "aria-label":"اضغطي هنا لتفعيل الصوت"
-        },[document.createTextNode("🔊 اضغطي هنا أولاً لتفعيل الصوت")]);
-        let primed = false;
-        primer.addEventListener("click", ()=>{
-          primeTTS();
-          try{ speakArabic("تم تفعيل الصوت. الآن اضغطي على اسمك."); }catch(e){}
-          primed = true;
+          "aria-label":"اضغطي لتفعيل الصوت واختبار النطق"
+        },[document.createTextNode("🔊 اضغطي هنا لتفعيل الصوت")]);
+        primer.onclick = function(){
+          /* CRITICAL: speak synchronously inside click — no setTimeout, no async */
+          if("speechSynthesis" in window){
+            try{
+              const u = new SpeechSynthesisUtterance("تم تفعيل الصوت، الآن اضغطي على اسمك");
+              u.lang = "ar-SA"; u.rate = 0.9; u.pitch = 1; u.volume = 1;
+              const voices = window.speechSynthesis.getVoices();
+              const ar = (voices||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+              if(ar) u.voice = ar;
+              window.speechSynthesis.speak(u);
+              primeTTS();
+            }catch(e){}
+          }
+          /* Show status feedback */
+          const hasAr = hasArabicVoice();
           primer.style.display = "none";
-        });
+          const status = el("div",{
+            class:"stars-voice-status",
+            style:"background:" + (hasAr ? "#D1FAE5" : "#FEF3C7") +
+                  ";border:2px solid " + (hasAr ? "#10B981" : "#F59E0B") +
+                  ";padding:10px 14px;border-radius:12px;margin-bottom:8px;font-weight:700;text-align:center;direction:rtl;",
+            text: hasAr
+              ? "✅ الصوت يعمل. اضغطي على اسمك."
+              : "⚠️ لا يوجد صوت عربي على هذا الجهاز. النطق قد يكون بصوت افتراضي."
+          });
+          starsNameList.insertBefore(status, starsNameList.children[1] || null);
+        };
         starsNameList.appendChild(primer);
 
         classStudents.forEach(s=>{
@@ -5632,24 +5622,49 @@ function showLogin(){
             el("span",{class:"stars-name-star","aria-hidden":"true",text:"⭐"}),
             el("span",{class:"stars-name-text",text:s.name})
           ]);
-          /* Track per-button "already heard once" so first tap speaks, second confirms */
           btn.dataset.heard = "0";
-          const speakName = ()=>{
-            primeTTS();
-            try{ speakArabic("الطالبة " + s.name); }catch(e){}
-          };
-          /* Hover/focus still trigger it on desktop (after priming) */
-          btn.addEventListener("mouseenter", speakName);
-          btn.addEventListener("focus", speakName);
-          btn.addEventListener("click", ()=>{
-            primeTTS();
+          /* Inline speech for hover on desktop */
+          btn.addEventListener("mouseenter", function(){
+            if("speechSynthesis" in window){
+              try{
+                const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
+                u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
+                const vs = window.speechSynthesis.getVoices();
+                const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+                if(ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
+              }catch(e){}
+            }
+          });
+          btn.addEventListener("focus", function(){
+            if("speechSynthesis" in window){
+              try{
+                const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
+                u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
+                const vs = window.speechSynthesis.getVoices();
+                const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+                if(ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
+              }catch(e){}
+            }
+          });
+          /* Click: speak synchronously INSIDE the handler (iOS Safari requirement) */
+          btn.onclick = function(){
             if(btn.dataset.heard === "0"){
-              /* First click: just speak the name */
               btn.dataset.heard = "1";
-              speakName();
+              if("speechSynthesis" in window){
+                try{
+                  const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
+                  u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
+                  const vs = window.speechSynthesis.getVoices();
+                  const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+                  if(ar) u.voice = ar;
+                  window.speechSynthesis.speak(u);
+                }catch(e){}
+              }
               return;
             }
-            /* Second click: confirm selection */
+            /* Second click: confirm */
             starsNameList.querySelectorAll(".stars-name-btn").forEach(b=>{
               b.classList.remove("selected");
               b.setAttribute("aria-checked","false");
@@ -5660,8 +5675,17 @@ function showLogin(){
             sel.innerHTML = "";
             sel.appendChild(el("option",{value:s.name,text:s.name,selected:"selected"}));
             sel.value = s.name;
-            try{ speakArabic("اخترتِ " + s.name + ". اضغطي زر البدء."); }catch(e){}
-          });
+            if("speechSynthesis" in window){
+              try{
+                const u = new SpeechSynthesisUtterance("اخترتِ " + s.name + "، اضغطي زر البدء");
+                u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
+                const vs = window.speechSynthesis.getVoices();
+                const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+                if(ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
+              }catch(e){}
+            }
+          };
           starsNameList.appendChild(btn);
         });
       };
