@@ -5562,25 +5562,38 @@ function showLogin(){
   } else if(authMode === "teacher") {
     const existingAcc = AUTH.getTeacherAccount();
     const hasAcc = !!existingAcc;
+    /* A preseeded account has a known password but no email yet — treat like legacy for setup */
+    const needsEmailSetup = hasAcc && (existingAcc.legacy || (existingAcc.preseeded && !existingAcc.email));
+    const teacherName = (existingAcc && existingAcc.name) ? existingAcc.name : "";
+
     if(!hasAcc){
       form.appendChild(el("div",{class:"auth-success",text:"First time? Enter your email and create a password. Your email will be used to receive student reports."}));
-    } else if(existingAcc.legacy){
-      form.appendChild(el("div",{class:"auth-success",text:"Update your account by adding your email. Enter your current password first."}));
+    } else if(needsEmailSetup){
+      const welcomeText = teacherName
+        ? "مرحباً أ. " + teacherName + " — أدخلي إيميلك وكلمة المرور الحالية (1234) لتفعيل حسابك. يمكنك تغيير كلمة المرور لاحقاً من لوحة التحكم."
+        : "Welcome! Enter your email and your current password (default: 1234) to activate your account.";
+      form.appendChild(el("div",{class:"auth-success",style:"font-size:14.5px;line-height:1.6",text:welcomeText}));
     }
 
     const emailField = el("div",{class:"auth-field"});
-    emailField.appendChild(el("label",{for:"t-email",text:"Email address"}));
-    const emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: (hasAcc && !existingAcc.legacy) ? existingAcc.email : ""});
+    emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
+    const emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: (hasAcc && !needsEmailSetup) ? existingAcc.email : ""});
     emailField.appendChild(emailIn);
     form.appendChild(emailField);
 
     const pwdField = el("div",{class:"auth-field"});
-    pwdField.appendChild(el("label",{for:"t-pwd",text: hasAcc ? "Password" : "Create a password (4+ characters)"}));
-    const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder:"••••"});
+    const pwdLabel = !hasAcc ? "Create a password (4+ characters)"
+                     : needsEmailSetup ? "Current password · كلمة المرور الحالية"
+                     : "Password";
+    pwdField.appendChild(el("label",{for:"t-pwd",text:pwdLabel}));
+    const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder: needsEmailSetup ? "1234" : "••••"});
     pwdField.appendChild(pwdIn);
     form.appendChild(pwdField);
 
-    form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text: hasAcc ? "Login as teacher" : "Create account & login"}));
+    const btnText = !hasAcc ? "Create account & login"
+                    : needsEmailSetup ? "Activate account · تفعيل الحساب"
+                    : "Login as teacher · دخول";
+    form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:btnText}));
 
     form.addEventListener("submit", e=>{
       e.preventDefault();
@@ -5595,8 +5608,12 @@ function showLogin(){
         afterLogin();
         return;
       }
-      if(existingAcc.legacy){
-        if(!AUTH.checkTeacherPwd(pwd)){ errDiv.appendChild(el("div",{class:"auth-error",text:"Current password is incorrect."})); return; }
+      if(needsEmailSetup){
+        /* Preseeded or legacy: verify current password, then attach email */
+        if(AUTH.simpleHash(pwd) !== existingAcc.pwd){
+          errDiv.appendChild(el("div",{class:"auth-error",text:"Current password is incorrect. Default password is 1234."}));
+          return;
+        }
         AUTH.setTeacherAccount(email, pwd);
         AUTH.setSession("teacher","");
         afterLogin();
