@@ -2952,7 +2952,7 @@ function showAudioDiagnostic(){
   const close = el("button",{class:"diag-close",onclick:()=>panel.remove(),"aria-label":"إغلاق",text:"✕"});
   panel.appendChild(close);
   panel.appendChild(el("h3",{text:"🔊 Audio Diagnostic · تشخيص الصوت"}));
-  panel.appendChild(el("p",{style:"margin:0 0 12px;font-size:13px;color:#64748B",text:"إذا سمعتِ العبارة الآن، الصوت يعمل. إذا لم تسمعي، راجعي القائمة أدناه."}));
+  panel.appendChild(el("p",{style:"margin:0 0 12px;font-size:13px;color:#64748B",text:"إذا سمعتِ العبارة الآن، الصوت يعمل. إذا لم تسمعي، راجع القائمة أدناه."}));
 
   panel.appendChild(row("Browser · المتصفح", browser, true));
   panel.appendChild(row("Device · الجهاز", uaMobile ? "Mobile" : "Desktop", true));
@@ -2967,15 +2967,15 @@ function showAudioDiagnostic(){
 
   const hint = el("div",{class:"diag-hint"});
   if(!hasSS){
-    hint.innerHTML = "<b>المشكلة:</b> متصفحك لا يدعم Web Speech API. جرّبي Chrome أو Safari.";
+    hint.innerHTML = "<b>المشكلة:</b> متصفحك لا يدعم Web Speech API. جرّب Chrome أو Safari.";
   } else if(voices.length === 0){
-    hint.innerHTML = "<b>المشكلة:</b> لا توجد أصوات محمّلة بعد. اضغطي <b>إعادة الاختبار</b> بعد ثانيتين.";
+    hint.innerHTML = "<b>المشكلة:</b> لا توجد أصوات محمّلة بعد. اضغط <b>إعادة الاختبار</b> بعد ثانيتين.";
   } else if(enVoices.length === 0){
-    hint.innerHTML = "<b>المشكلة:</b> لا يوجد صوت إنجليزي على جهازك. ثبّتي حزمة صوت إنجليزي من إعدادات النظام.";
+    hint.innerHTML = "<b>المشكلة:</b> لا يوجد صوت إنجليزي على جهازك. ثبّت حزمة صوت إنجليزي من إعدادات النظام.";
   } else if(!testFired){
     hint.innerHTML = "<b>المشكلة:</b> فشل إرسال الصوت. قد تكون صفحة المتصفح مكتومة — افحصي أيقونة الصوت في التبويب.";
   } else {
-    hint.innerHTML = "<b>الحالة:</b> الكود أرسل الصوت للمحرك. إذا لم تسمعي شيئاً، تحقّقي من: (١) صوت النظام مرفوع، (٢) التبويب غير مكتوم (اليمين في عنوان التبويب)، (٣) السمّاعات تعمل.";
+    hint.innerHTML = "<b>الحالة:</b> الكود أرسل الصوت للمحرك. إذا لم تسمعي شيئاً، تحقّق من: (١) صوت النظام مرفوع، (٢) التبويب غير مكتوم (اليمين في عنوان التبويب)، (٣) السمّاعات تعمل.";
   }
   panel.appendChild(hint);
 
@@ -3155,8 +3155,8 @@ function createStarsVoiceSession(opts){
 
   const nameMap = opts.students.map(s=>({name:s.name, norm:normalizeArabic(s.name)}));
   const commandWords = {
-    start: ["ابدئي","ابدأ","ادخلي","دخول","ابدا"],
-    back:  ["رجوع","ارجعي","رجعي","العوده"],
+    start: ["ابدأ","ابدأ","ادخل","دخول","ابدا"],
+    back:  ["رجوع","ارجع","رجعي","العوده"],
     repeat:["اعيدي","اعد","كرري","مره اخرى"],
     help:  ["المساعده","مساعده","الاوامر"]
   };
@@ -3308,7 +3308,7 @@ function showHome(){
       <span class="promo-star" aria-hidden="true">⭐</span>
       <span class="promo-text">
         <span class="promo-main">كوني من النجوم!</span>
-        <span class="promo-sub">Join · ابدئي باسمك</span>
+        <span class="promo-sub">Join · ابدأ باسمك</span>
       </span>
       <span class="promo-arrow" aria-hidden="true">←</span>
     `;
@@ -3335,10 +3335,10 @@ function showHome(){
       const preBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذي القياس القبلي أولاً"}),
-            el("div",{style:"color:#334155;font-size:14px",text:"اختبار قصير (١٥ سؤال، ٥ دقائق) قبل أن تبدئي الوحدات، ليقيس معلّمتكِ تطوّركِ لاحقاً."})
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذ القياس القبلي أولاً"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"اختبار قصير (١٥ سؤال، ٥ دقائق) قبل أن تبدئي الوحدات، ليقيس معلمتك تطوّرك لاحقاً."})
           ]),
-          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدئي الاختبار · Start"})
+          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدأ الاختبار · Start"})
         ])
       ]);
       $main.appendChild(preBanner);
@@ -3346,10 +3346,10 @@ function showHome(){
       const postBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7FB,#FCE7F3);border:2px solid var(--rose);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 خذي القياس البعدي"}),
-            el("div",{style:"color:#334155;font-size:14px",text:"أحسنتِ! أنهيتِ الوحدات. خذي نفس الاختبار لنقيس كم تطوّرتِ."})
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 خذ القياس البعدي"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"أحسنتِ! أنهيت الوحدات. خذ نفس الاختبار لنقيس كم تطوّرت."})
           ]),
-          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدئي · Start"})
+          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدأ · Start"})
         ])
       ]);
       $main.appendChild(postBanner);
@@ -3359,7 +3359,7 @@ function showHome(){
       const delta = post.score - pre.score;
       const sign = delta >= 0 ? "+" : "";
       $main.appendChild(el("div",{class:"continue-card",style:"background:"+(delta>=0?"#DCFCE7":"#FEF3C7")+";border:2px solid "+(delta>=0?"#059669":"#D97706")+";margin-bottom:16px;direction:rtl;text-align:center",
-        text:"📈 أثركِ: "+sign+delta+" نقطة ("+pre.score+"٪ → "+post.score+"٪)"
+        text:"📈 أثرك: "+sign+delta+" نقطة ("+pre.score+"٪ → "+post.score+"٪)"
       }));
     }
   }
@@ -3441,6 +3441,21 @@ function showHome(){
       $main.appendChild(continueCard);
     }
   }
+
+  /* Journey CTA — prominent link to the visual map */
+  const journeyCta = el("button",{
+    class:"journey-cta-home",
+    onclick:showJourney
+  });
+  journeyCta.innerHTML = `
+    <span class="j-cta-icon" aria-hidden="true">🌟</span>
+    <span class="j-cta-text">
+      <span class="j-cta-main">رحلة النجوم · Learning Journey</span>
+      <span class="j-cta-sub">شاهد خريطتك عبر الوحدات الثماني</span>
+    </span>
+    <span class="j-cta-arrow" aria-hidden="true">←</span>
+  `;
+  $main.appendChild(journeyCta);
 
   /* Track cards */
   $main.appendChild(el("h3",{class:"section-title",text:"Choose a track"}));
@@ -5014,7 +5029,7 @@ document.querySelectorAll("nav.main-nav button").forEach(b=>{
   b.addEventListener("click",()=>{
     const v = b.dataset.view;
     if(v === "home") showHome();
-    else if(v === "units") showUnitsList("core");
+    else if(v === "units") showJourney();
     else if(v === "progress") showProgress();
     else if(v === "accessibility") showAccessibility();
   });
@@ -5224,6 +5239,112 @@ function recordLoginForStreak(name){
   return st;
 }
 
+/* ============ Learning Journey (رحلة النجوم) ============
+   A visual map that shows the 8 units as stations along a winding path.
+   Each station reports: unit name, tracks completed (0-4), status, and
+   whether it's the next natural stop. Tapping a station opens that unit. */
+function showJourney(){
+  clearMain();
+  setActiveNav("units");
+  renderSessionChip();
+
+  $main.appendChild(el("h2",{class:"page-title",text:"🌟 رحلة النجوم · Learning Journey"}));
+  $main.appendChild(el("p",{class:"page-sub",dir:"rtl",text:"خريطتك عبر وحدات Super Goal 2. كلّ محطّة وحدة — تُفتَح النجوم مع تقدّمك."}));
+
+  const totalUnits = COURSE.units.length;
+  const completedUnits = COURSE.units.filter(u=>getUnitStatus(u.id) === "Completed").length;
+  const inProgressUnits = COURSE.units.filter(u=>getUnitStatus(u.id) === "In Progress").length;
+
+  const summary = el("div",{class:"journey-summary"});
+  summary.appendChild(el("div",{class:"journey-sum-item"},[
+    el("span",{class:"journey-sum-big",text:completedUnits + " / " + totalUnits}),
+    el("span",{class:"journey-sum-label",text:"محطات مكتملة · Completed"})
+  ]));
+  summary.appendChild(el("div",{class:"journey-sum-item"},[
+    el("span",{class:"journey-sum-big",text:inProgressUnits}),
+    el("span",{class:"journey-sum-label",text:"قيد التقدّم · In Progress"})
+  ]));
+  summary.appendChild(el("div",{class:"journey-sum-item"},[
+    el("span",{class:"journey-sum-big",text:Math.round(completedUnits/totalUnits*100) + "%"}),
+    el("span",{class:"journey-sum-label",text:"نسبة الرحلة · Journey %"})
+  ]));
+  $main.appendChild(summary);
+
+  const map = el("div",{class:"journey-map"});
+  const d = getProgress();
+
+  COURSE.units.forEach((u, idx)=>{
+    const unitStatus = getUnitStatus(u.id);
+    const unitProgress = d.units && d.units[u.id] ? d.units[u.id] : {};
+    const tracks = ["core","skills","guided","mission"];
+    const tracksDone = tracks.filter(t=>unitProgress[t] && unitProgress[t].status === "completed").length;
+    const prevCompleted = idx === 0 || getUnitStatus(COURSE.units[idx-1].id) === "Completed";
+    const isNext = prevCompleted && unitStatus !== "Completed";
+
+    const stationClass = "journey-station "
+      + (unitStatus === "Completed" ? "done "
+        : unitStatus === "In Progress" ? "in-progress "
+        : "upcoming ")
+      + (isNext ? "next " : "")
+      + "zig-" + (idx % 2 === 0 ? "L" : "R");
+
+    const station = el("button",{
+      class: stationClass,
+      onclick: ()=>showUnit(u.id, "core"),
+      "aria-label": "الوحدة " + u.id + ": " + u.title + " — " + unitStatus
+    });
+
+    if(idx > 0){
+      const segment = el("div",{class:"journey-segment seg-"+((idx-1) % 2 === 0 ? "L" : "R"),"aria-hidden":"true"});
+      map.appendChild(segment);
+    }
+
+    const star = el("div",{class:"station-star","aria-hidden":"true"});
+    if(unitStatus === "Completed"){
+      star.textContent = "⭐";
+    } else if(isNext){
+      star.textContent = "📍";
+    } else if(unitStatus === "In Progress"){
+      star.textContent = "🌟";
+    } else {
+      star.textContent = u.id;
+    }
+    station.appendChild(star);
+
+    station.appendChild(el("div",{class:"station-body"},[
+      el("div",{class:"station-num",text:"UNIT " + u.id}),
+      el("div",{class:"station-title",text:u.title}),
+      el("div",{class:"station-tracks"},[
+        el("span",{class:"track-dot "+(unitProgress.core && unitProgress.core.status === "completed" ? "on core" : "off"),title:"Core"}),
+        el("span",{class:"track-dot "+(unitProgress.skills && unitProgress.skills.status === "completed" ? "on skills" : "off"),title:"Skills"}),
+        el("span",{class:"track-dot "+(unitProgress.guided && unitProgress.guided.status === "completed" ? "on guided" : "off"),title:"Guided"}),
+        el("span",{class:"track-dot "+(unitProgress.mission && unitProgress.mission.status === "completed" ? "on access" : "off"),title:"Mission"})
+      ]),
+      el("div",{class:"station-status-text",text: tracksDone + "/4 · " + unitStatus})
+    ]));
+
+    map.appendChild(station);
+  });
+
+  const finish = el("div",{class:"journey-finish"});
+  finish.innerHTML = '<div class="finish-icon" aria-hidden="true">🏆</div><div class="finish-text">خطّ النهاية · Finish line<br><small>أكمِلي الوحدات الثماني لتصلي للقمة</small></div>';
+  map.appendChild(finish);
+  $main.appendChild(map);
+
+  const legend = el("div",{class:"journey-legend",dir:"rtl"});
+  legend.innerHTML = `
+    <span class="leg-item"><span class="leg-swatch core"></span> Core</span>
+    <span class="leg-item"><span class="leg-swatch skills"></span> Skills</span>
+    <span class="leg-item"><span class="leg-swatch guided"></span> Guided</span>
+    <span class="leg-item"><span class="leg-swatch access"></span> Mission</span>
+    <span class="leg-sep">·</span>
+    <span class="leg-item">⭐ مكتملة</span>
+    <span class="leg-item">📍 التالية</span>
+    <span class="leg-item">🌟 قيد التقدّم</span>
+  `;
+  $main.appendChild(legend);
+}
+
 /* ============ Impact Measurement (قياس الأثر) ============
    15 questions covering Super Goal 2 — Term 1, Units 1-8.
    Students take identical pre- and post-tests; the delta is the impact. */
@@ -5310,8 +5431,8 @@ function showImpactTest(kind){
   const labelAr  = kind === "pre" ? "القياس القبلي" : "القياس البعدي";
   const labelEn  = kind === "pre" ? "Pre-Test" : "Post-Test";
   const intro = kind === "pre"
-    ? "هذا اختبار قصير قبل البدء، يساعد معلّمتكِ على قياس تطوّركِ لاحقاً. ١٥ سؤالاً، دون درجة تؤثّر عليكِ."
-    : "أحسنتِ! قد أنهيتِ الوحدات. هذا نفس الاختبار السابق لنقيس كم تطوّرتِ.";
+    ? "هذا اختبار قصير قبل البدء، يساعد معلمتك على قياس تطوّرك لاحقاً. ١٥ سؤالاً، دون درجة تؤثّر عليك."
+    : "أحسنتِ! قد أنهيت الوحدات. هذا نفس الاختبار السابق لنقيس كم تطوّرت.";
   $main.appendChild(el("h2",{class:"page-title",text:"📊 "+labelAr+" · "+labelEn}));
   $main.appendChild(el("p",{class:"page-sub",dir:"rtl",text:intro}));
 
@@ -5386,7 +5507,7 @@ function showImpactTest(kind){
           saveImpactResult(kind, studentName, result);
           renderResult(score, correct, total);
         },
-        text:"Submit · أرسلي"
+        text:"Submit · أرسل"
       }));
     }
   }
@@ -5401,8 +5522,8 @@ function showImpactTest(kind){
     congrats.appendChild(el("h3",{style:"margin:0 0 8px;font-size:22px",text:"Thank you!"}));
     congrats.appendChild(el("p",{dir:"rtl",style:"color:#334155;margin:0 0 14px",
       text: kind === "pre"
-        ? "شكراً لكِ! درجتكِ القبلية: "+score+"٪ ("+correct+"/"+total+"). يمكنكِ الآن البدء بالوحدات."
-        : "درجتكِ البعدية: "+score+"٪ ("+correct+"/"+total+"). معلّمتكِ ستشاهد الفرق في لوحتها."
+        ? "شكراً لك! درجتك القبلية: "+score+"٪ ("+correct+"/"+total+"). يمكنك الآن البدء بالوحدات."
+        : "درجتك البعدية: "+score+"٪ ("+correct+"/"+total+"). معلمتك ستشاهد الفرق في لوحتها."
     }));
     const pre  = getImpactResult("pre", studentName);
     const post = getImpactResult("post", studentName);
@@ -6047,7 +6168,7 @@ function showLogin(){
       nameField.appendChild(sel);
 
       /* Voice-first container shown instead of the dropdown for the Stars Class */
-      const starsNameList = el("div",{class:"stars-names-list","role":"radiogroup","aria-label":"قائمة أسماء الطالبات — مرّري الإصبع أو اضغطي لسماع الاسم"});
+      const starsNameList = el("div",{class:"stars-names-list","role":"radiogroup","aria-label":"قائمة أسماء الطلاب — مرِّر الإصبع أو اضغط لسماع الاسم"});
       starsNameList.style.display = "none";
       nameField.appendChild(starsNameList);
       form.appendChild(nameField);
@@ -6056,7 +6177,7 @@ function showLogin(){
       const renderStarsList = (classStudents)=>{
         starsNameList.innerHTML = "";
         /* Header hint — click/tap triggers the voice (hover works too on desktop after first click) */
-        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على اسمك مرّة واحدة لتختاريه، ثم اضغطي زر البدء"}));
+        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغط على اسمك مرّة واحدة لتختاريه، ثم اضغط زر البدء"}));
 
         /* Voice command panel — tap mic, say your name in Arabic */
         if(hasVoiceRecognition()){
@@ -6064,7 +6185,7 @@ function showLogin(){
             type:"button",
             class:"stars-voice-mic",
             "aria-label":"تفعيل الأوامر الصوتية"
-          },[document.createTextNode("🎙️ اضغطي للتحكم بصوتك")]);
+          },[document.createTextNode("🎙️ اضغط للتحكم بصوتك")]);
           const micStatus = el("div",{class:"stars-mic-status",style:"display:none"});
           let session = null;
           const state = { active:false };
@@ -6077,25 +6198,25 @@ function showLogin(){
               state.active = false;
               if(session) session.abort();
               mic.classList.remove("listening");
-              mic.firstChild.nodeValue = "🎙️ اضغطي للتحكم بصوتك";
+              mic.firstChild.nodeValue = "🎙️ اضغط للتحكم بصوتك";
               micStatus.style.display = "none";
               return;
             }
             state.active = true;
             mic.classList.add("listening");
-            mic.firstChild.nodeValue = "🔴 أستمع... اضغطي للإيقاف";
+            mic.firstChild.nodeValue = "🔴 أستمع... اضغط للإيقاف";
             micStatus.style.display = "";
-            micStatus.textContent = "قولي اسمك، مثل: ريم، أو ريماس، أو جود. ثم قولي: ابدئي";
+            micStatus.textContent = "قل اسمك، مثل: ريم، أو ريماس، أو جود. ثم قل: ابدأ";
             session = createStarsVoiceSession({
               students: classStudents,
               active: true,
               autoRestart: true,
               onCommand: (hit)=>{
                 if(hit.kind === "name"){
-                  micStatus.textContent = "✅ اخترتِ: " + hit.name;
+                  micStatus.textContent = "✅ اخترت: " + hit.name;
                   selectByName(hit.name);
                 } else if(hit.kind === "start"){
-                  micStatus.textContent = "⏩ ابدئي";
+                  micStatus.textContent = "⏩ ابدأ";
                   const startBtn = form.querySelector('button[type="submit"]');
                   if(startBtn) startBtn.click();
                 } else if(hit.kind === "repeat"){
@@ -6114,7 +6235,7 @@ function showLogin(){
                   micStatus.textContent = "⚠️ يجب السماح باستخدام الميكروفون من المتصفح";
                   state.active = false;
                   mic.classList.remove("listening");
-                  mic.firstChild.nodeValue = "🎙️ اضغطي للتحكم بصوتك";
+                  mic.firstChild.nodeValue = "🎙️ اضغط للتحكم بصوتك";
                 }
               }
             });
@@ -6134,13 +6255,13 @@ function showLogin(){
         const primer = el("button",{
           type:"button",
           class:"stars-voice-primer",
-          "aria-label":"اضغطي لتفعيل الصوت واختبار النطق"
-        },[document.createTextNode("🔊 اضغطي هنا لتفعيل الصوت")]);
+          "aria-label":"اضغط لتفعيل الصوت واختبار النطق"
+        },[document.createTextNode("🔊 اضغط هنا لتفعيل الصوت")]);
         primer.onclick = function(){
           /* CRITICAL: speak synchronously inside click — no setTimeout, no async */
           if("speechSynthesis" in window){
             try{
-              const u = new SpeechSynthesisUtterance("تم تفعيل الصوت، الآن اضغطي على اسمك");
+              const u = new SpeechSynthesisUtterance("تم تفعيل الصوت، الآن اضغط على اسمك");
               u.lang = "ar-SA"; u.rate = 0.9; u.pitch = 1; u.volume = 1;
               const voices = window.speechSynthesis.getVoices();
               const ar = (voices||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
@@ -6158,7 +6279,7 @@ function showLogin(){
                   ";border:2px solid " + (hasAr ? "#10B981" : "#F59E0B") +
                   ";padding:10px 14px;border-radius:12px;margin-bottom:8px;font-weight:700;text-align:center;direction:rtl;",
             text: hasAr
-              ? "✅ الصوت يعمل. اضغطي على اسمك."
+              ? "✅ الصوت يعمل. اضغط على اسمك."
               : "⚠️ لا يوجد صوت عربي على هذا الجهاز. النطق قد يكون بصوت افتراضي."
           });
           starsNameList.insertBefore(status, starsNameList.children[1] || null);
@@ -6171,7 +6292,7 @@ function showLogin(){
             class:"stars-name-btn",
             "role":"radio",
             "aria-checked":"false",
-            "aria-label":"الطالبة " + s.name,
+            "aria-label":"الطالب " + s.name,
             "data-name": s.name,
             lang:"ar"
           },[
@@ -6182,7 +6303,7 @@ function showLogin(){
           const speakNameInline = ()=>{
             if(!("speechSynthesis" in window)) return;
             try{
-              const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
+              const u = new SpeechSynthesisUtterance("الطالب " + s.name);
               u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
               const vs = window.speechSynthesis.getVoices();
               const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
@@ -6239,7 +6360,7 @@ function showLogin(){
             /* Stars Class: show voice-first list, hide dropdown */
             sel.style.display = "none";
             starsNameList.style.display = "";
-            nameLabel.textContent = "⭐ اختاري اسمك · Choose your name";
+            nameLabel.textContent = "⭐ اختر اسمك · Choose your name";
             renderStarsList(byClass[k]);
           } else {
             /* Regular classes: standard dropdown */
@@ -6255,7 +6376,7 @@ function showLogin(){
       /* Initial rollout: password-free student login. Teacher can enable per-student passwords later. */
       form.appendChild(el("div",{class:"auth-hint",style:"margin:6px 0 14px;background:var(--mint-soft);padding:10px 14px;border-radius:10px;color:#065F46;font-weight:600",text:"✨ Quick entry — just pick your name and go!"}));
 
-      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center",text:"Start · ابدئي"}));
+      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center",text:"Start · ابدأ"}));
     }
 
     form.addEventListener("submit", e=>{
@@ -6283,7 +6404,7 @@ function showLogin(){
       nameField.appendChild(el("div",{style:"padding:14px 18px;border:2px solid var(--skills);border-radius:12px;background:linear-gradient(135deg,#fff,var(--skills-tint));font-weight:800;direction:rtl;color:var(--skills);font-size:17px",text:"👩‍🏫 أ. " + teacherName}));
       form.appendChild(nameField);
       form.appendChild(el("div",{class:"auth-success",style:"font-size:14px;line-height:1.6;direction:rtl;margin:12px 0",
-        text:"الدخول مفتوح. اضغطي للدخول، ثم أضيفي بريدكِ وكلمة المرور من لوحة التحكّم لتأمين حسابك."}));
+        text:"الدخول مفتوح. اضغط للدخول، ثم أضف بريدك وكلمة المرور من لوحة التحكّم لتأمين حسابك."}));
       form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center;font-size:17px;padding:14px",text:"👩‍🏫 دخول · Login"}));
       form.addEventListener("submit", e=>{
         e.preventDefault();
@@ -6494,12 +6615,12 @@ function showTeacherDashboard(){
   setActiveNav("home");
   renderSessionChip();
   $main.appendChild(el("h2",{class:"page-title",text:"🎓 لوحة المعلمة · Teacher Dashboard"}));
-  $main.appendChild(el("p",{class:"page-sub",text:"إدارة الطالبات، توليد كلمات المرور، مراجعة التقدم، وطباعة التقارير."}));
+  $main.appendChild(el("p",{class:"page-sub",text:"إدارة الطلاب، توليد كلمات المرور، مراجعة التقدم، وطباعة التقارير."}));
 
   /* Personal email field — prominent at the top */
   const emailCard = el("section",{style:"background:linear-gradient(135deg,#fff,var(--skills-tint));border:2px solid var(--skills);border-radius:16px;padding:18px 22px;margin-bottom:16px",dir:"rtl"});
-  emailCard.appendChild(el("h3",{style:"margin:0 0 4px;font-size:17px;text-align:right;color:var(--skills)",text:"📧 إيميلكِ الشخصي (اختياري)"}));
-  emailCard.appendChild(el("p",{style:"margin:0 0 12px;color:#334155;font-size:14px;text-align:right",text:"أضيفي بريدكِ الشخصي لتستلمي تقارير الطالبات في Writing و Speaking و Final Exam عبر زر «Send to teacher» في أجهزتهن."}));
+  emailCard.appendChild(el("h3",{style:"margin:0 0 4px;font-size:17px;text-align:right;color:var(--skills)",text:"📧 إيميلك الشخصي (اختياري)"}));
+  emailCard.appendChild(el("p",{style:"margin:0 0 12px;color:#334155;font-size:14px;text-align:right",text:"أضف بريدك الشخصي لتستلمي تقارير الطلاب في Writing و Speaking و Final Exam عبر زر «Send to teacher» في أجهزتهن."}));
   const emailRow = el("div",{style:"display:flex;gap:8px;flex-wrap:wrap;align-items:center"});
   const emailInput = el("input",{type:"email",style:"flex:1;min-width:220px;padding:11px 14px;border:2px solid var(--line);border-radius:10px;font-size:14.5px;direction:ltr",placeholder:"teacher@example.com",value:getTeacherEmail()});
   emailRow.appendChild(emailInput);
@@ -6522,7 +6643,7 @@ function showTeacherDashboard(){
   if(getTeacherEmail()){
     emailCard.appendChild(el("div",{style:"margin-top:8px;color:var(--ok);font-weight:700;font-size:13.5px;text-align:right",text:"✓ البريد مُفعَّل: "+getTeacherEmail()}));
   } else {
-    emailCard.appendChild(el("div",{style:"margin-top:8px;color:#64748B;font-size:13px;text-align:right",text:"غير مُفعَّل الآن — لن يظهر زر «Send to teacher» للطالبات حتى تضيفي الإيميل."}));
+    emailCard.appendChild(el("div",{style:"margin-top:8px;color:#64748B;font-size:13px;text-align:right",text:"غير مُفعَّل الآن — لن يظهر زر «Send to teacher» للطلاب حتى تضيفي الإيميل."}));
   }
   $main.appendChild(emailCard);
 
@@ -6627,7 +6748,7 @@ function showTeacherDashboard(){
   /* ========= Impact Measurement (قياس الأثر) ========= */
   const impactCard = el("div",{class:"card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);direction:rtl"});
   impactCard.appendChild(el("h3",{style:"text-align:right;margin:0 0 6px;font-size:20px",text:"📊 قياس الأثر · Impact Measurement"}));
-  impactCard.appendChild(el("p",{style:"margin:0 0 14px;color:#334155;font-size:14px;text-align:right",text:"الفرق بين الاختبار القبلي والبعدي لكل طالبة. اضغطي زر الطباعة لتوليد PDF للمراجعة أو ملف الإنجاز."}));
+  impactCard.appendChild(el("p",{style:"margin:0 0 14px;color:#334155;font-size:14px;text-align:right",text:"الفرق بين الاختبار القبلي والبعدي لكل طالبة. اضغط زر الطباعة لتوليد PDF للمراجعة أو ملف الإنجاز."}));
 
   /* Compute class-wide aggregates */
   let totalPre = 0, totalPost = 0, nPre = 0, nPost = 0, nBoth = 0, totalDelta = 0;
@@ -6750,7 +6871,7 @@ function printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth){
       <div class="stat"><div class="v" style="color:#6D28D9">${nBoth}</div><div class="l">طالبات أكملن الاختبارين</div></div>
     </div>
     <table>
-      <thead><tr><th>الطالبة · Student</th><th>Pre</th><th>Post</th><th>Δ Impact</th></tr></thead>
+      <thead><tr><th>الطالب · Student</th><th>Pre</th><th>Post</th><th>Δ Impact</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>
     <p class="sig">تصميم: Research by Eman</p>
