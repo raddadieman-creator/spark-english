@@ -5572,7 +5572,7 @@ function showLogin(){
       const renderStarsList = (classStudents)=>{
         starsNameList.innerHTML = "";
         /* Header hint — click/tap triggers the voice (hover works too on desktop after first click) */
-        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على الاسم مرّة لسماعه، ومرّة أخرى للتأكيد"}));
+        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ اضغطي على اسمك مرّة واحدة لتختاريه، ثم اضغطي زر البدء"}));
 
         /* First-tap primer: speak IMMEDIATELY inside the click handler.
            This is the magic that unblocks subsequent speech on iOS Safari and Chrome. */
@@ -5622,62 +5622,37 @@ function showLogin(){
             el("span",{class:"stars-name-star","aria-hidden":"true",text:"⭐"}),
             el("span",{class:"stars-name-text",text:s.name})
           ]);
-          btn.dataset.heard = "0";
-          /* Inline speech for hover on desktop */
-          btn.addEventListener("mouseenter", function(){
-            if("speechSynthesis" in window){
-              try{
-                const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
-                u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
-                const vs = window.speechSynthesis.getVoices();
-                const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
-                if(ar) u.voice = ar;
-                window.speechSynthesis.speak(u);
-              }catch(e){}
-            }
-          });
-          btn.addEventListener("focus", function(){
-            if("speechSynthesis" in window){
-              try{
-                const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
-                u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
-                const vs = window.speechSynthesis.getVoices();
-                const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
-                if(ar) u.voice = ar;
-                window.speechSynthesis.speak(u);
-              }catch(e){}
-            }
-          });
-          /* Click: speak synchronously INSIDE the handler (iOS Safari requirement) */
+          /* Hover on desktop: just speak the name */
+          const speakNameInline = ()=>{
+            if(!("speechSynthesis" in window)) return;
+            try{
+              const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
+              u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
+              const vs = window.speechSynthesis.getVoices();
+              const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+              if(ar) u.voice = ar;
+              window.speechSynthesis.speak(u);
+            }catch(e){}
+          };
+          btn.addEventListener("mouseenter", speakNameInline);
+          btn.addEventListener("focus", speakNameInline);
+          /* ONE click = select AND speak (no two-tap pattern) */
           btn.onclick = function(){
-            if(btn.dataset.heard === "0"){
-              btn.dataset.heard = "1";
-              if("speechSynthesis" in window){
-                try{
-                  const u = new SpeechSynthesisUtterance("الطالبة " + s.name);
-                  u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
-                  const vs = window.speechSynthesis.getVoices();
-                  const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
-                  if(ar) u.voice = ar;
-                  window.speechSynthesis.speak(u);
-                }catch(e){}
-              }
-              return;
-            }
-            /* Second click: confirm */
+            /* Clear all siblings */
             starsNameList.querySelectorAll(".stars-name-btn").forEach(b=>{
               b.classList.remove("selected");
               b.setAttribute("aria-checked","false");
-              b.dataset.heard = "0";
             });
+            /* Mark selected */
             btn.classList.add("selected");
             btn.setAttribute("aria-checked","true");
             sel.innerHTML = "";
             sel.appendChild(el("option",{value:s.name,text:s.name,selected:"selected"}));
             sel.value = s.name;
+            /* Speak synchronously inside click — iOS Safari requirement */
             if("speechSynthesis" in window){
               try{
-                const u = new SpeechSynthesisUtterance("اخترتِ " + s.name + "، اضغطي زر البدء");
+                const u = new SpeechSynthesisUtterance(s.name);
                 u.lang = "ar-SA"; u.rate = 0.9; u.volume = 1;
                 const vs = window.speechSynthesis.getVoices();
                 const ar = (vs||[]).find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
