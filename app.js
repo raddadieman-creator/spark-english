@@ -2922,6 +2922,27 @@ function speak(text, cb){
   currentSpeech = u;
   window.speechSynthesis.speak(u);
 }
+
+/* Speak Arabic text — picks an Arabic voice when available */
+function speakArabic(text, cb){
+  if(!("speechSynthesis" in window)){
+    if(cb) cb();
+    return;
+  }
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ar-SA";
+  u.rate = 0.88; u.pitch = 1; u.volume = 1;
+  const voices = (_voices && _voices.length) ? _voices : (window.speechSynthesis.getVoices() || []);
+  /* Prefer Saudi Arabic, then any Arabic, then let the browser choose */
+  const arVoice = voices.find(v=>/^ar-SA/i.test(v.lang))
+                || voices.find(v=>/^ar/i.test(v.lang));
+  if(arVoice){ u.voice = arVoice; u.lang = arVoice.lang; }
+  u.onend = ()=>{ currentSpeech = null; if(cb) cb(); };
+  u.onerror = ()=>{ currentSpeech = null; if(cb) cb(); };
+  currentSpeech = u;
+  window.speechSynthesis.speak(u);
+}
 function stopSpeak(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
   currentSpeech = null;
@@ -5520,25 +5541,90 @@ function showLogin(){
 
       const nameField = el("div",{class:"auth-field"});
       nameField.appendChild(el("label",{for:"login-name",text:"Your name"}));
+      /* Hidden select — holds the selected name; the Stars Class voice list and the
+         regular dropdown both write into it, so submit logic stays unchanged. */
       const sel = el("select",{id:"login-name","aria-required":"true"});
       sel.appendChild(el("option",{value:"",text: hasClasses ? "— Pick your class first —" : "— Select your name —"}));
       if(!hasClasses){
         students.forEach(s => sel.appendChild(el("option",{value:s.name,text:s.name})));
       }
       nameField.appendChild(sel);
+
+      /* Voice-first container shown instead of the dropdown for the Stars Class */
+      const starsNameList = el("div",{class:"stars-names-list","role":"radiogroup","aria-label":"قائمة أسماء الطالبات — مرّري الإصبع أو اضغطي لسماع الاسم"});
+      starsNameList.style.display = "none";
+      nameField.appendChild(starsNameList);
       form.appendChild(nameField);
+
+      /* Helper: render the Stars (class A) voice-first name list */
+      const renderStarsList = (classStudents)=>{
+        starsNameList.innerHTML = "";
+        /* Header hint */
+        starsNameList.appendChild(el("div",{class:"stars-list-hint",text:"⭐ مرّري إصبعك على الاسم لسماعه، ثم اضغطي لتدخلي"}));
+        classStudents.forEach(s=>{
+          const btn = el("button",{
+            type:"button",
+            class:"stars-name-btn",
+            "role":"radio",
+            "aria-checked":"false",
+            "aria-label":"الطالبة " + s.name,
+            lang:"ar"
+          },[
+            el("span",{class:"stars-name-star","aria-hidden":"true",text:"⭐"}),
+            el("span",{class:"stars-name-text",text:s.name})
+          ]);
+          const speakName = ()=>{
+            try{ speakArabic("الطالبة " + s.name); }catch(e){}
+          };
+          btn.addEventListener("mouseenter", speakName);
+          btn.addEventListener("focus", speakName);
+          btn.addEventListener("touchstart", (e)=>{ speakName(); }, {passive:true});
+          btn.addEventListener("click", ()=>{
+            /* Mark aria state and write into hidden select */
+            starsNameList.querySelectorAll(".stars-name-btn").forEach(b=>{
+              b.classList.remove("selected");
+              b.setAttribute("aria-checked","false");
+            });
+            btn.classList.add("selected");
+            btn.setAttribute("aria-checked","true");
+            sel.innerHTML = "";
+            sel.appendChild(el("option",{value:s.name,text:s.name,selected:"selected"}));
+            sel.value = s.name;
+            /* Announce chosen name clearly */
+            try{ speakArabic("اخترتِ " + s.name + ". اضغطي زر الدخول."); }catch(e){}
+          });
+          starsNameList.appendChild(btn);
+        });
+      };
 
       if(hasClasses){
         const classSel = classField.querySelector("select");
+        const nameLabel = nameField.querySelector("label");
         classSel.addEventListener("change",()=>{
-          sel.innerHTML = "";
           const k = classSel.value;
+          /* Reset select */
+          sel.innerHTML = "";
           if(!k){
             sel.appendChild(el("option",{value:"",text:"— Pick your class first —"}));
+            starsNameList.style.display = "none";
+            sel.style.display = "";
+            nameLabel.textContent = "Your name";
             return;
           }
-          sel.appendChild(el("option",{value:"",text:"— Select your name —"}));
-          byClass[k].forEach(s => sel.appendChild(el("option",{value:s.name,text:s.name})));
+          if(k === "A"){
+            /* Stars Class: show voice-first list, hide dropdown */
+            sel.style.display = "none";
+            starsNameList.style.display = "";
+            nameLabel.textContent = "⭐ اختاري اسمك · Choose your name";
+            renderStarsList(byClass[k]);
+          } else {
+            /* Regular classes: standard dropdown */
+            starsNameList.style.display = "none";
+            sel.style.display = "";
+            nameLabel.textContent = "Your name";
+            sel.appendChild(el("option",{value:"",text:"— Select your name —"}));
+            byClass[k].forEach(s => sel.appendChild(el("option",{value:s.name,text:s.name})));
+          }
         });
       }
 
