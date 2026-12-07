@@ -6272,58 +6272,71 @@ function showLogin(){
   } else if(authMode === "teacher") {
     const existingAcc = AUTH.getTeacherAccount();
     const hasAcc = !!existingAcc;
-    /* A preseeded account has a known password but no email yet — treat like legacy for setup */
-    const needsEmailSetup = hasAcc && (existingAcc.legacy || (existingAcc.preseeded && !existingAcc.email));
+    /* Preseeded account (no email yet) and legacy accounts both log in by NAME + password */
+    const nameOnlyMode = hasAcc && (existingAcc.legacy || (existingAcc.preseeded && !existingAcc.email));
     const teacherName = (existingAcc && existingAcc.name) ? existingAcc.name : "";
 
     if(!hasAcc){
       form.appendChild(el("div",{class:"auth-success",text:"First time? Enter your email and create a password. Your email will be used to receive student reports."}));
-    } else if(needsEmailSetup){
-      const welcomeText = teacherName
-        ? "مرحباً أ. " + teacherName + " — أدخلي إيميلك وكلمة المرور الحالية (1234) لتفعيل حسابك. يمكنك تغيير كلمة المرور لاحقاً من لوحة التحكم."
-        : "Welcome! Enter your email and your current password (default: 1234) to activate your account.";
-      form.appendChild(el("div",{class:"auth-success",style:"font-size:14.5px;line-height:1.6",text:welcomeText}));
+    } else if(nameOnlyMode){
+      form.appendChild(el("div",{class:"auth-success",style:"font-size:14.5px;line-height:1.6;direction:rtl",
+        text: teacherName
+          ? "مرحباً أ. " + teacherName + " — ادخلي بكلمة المرور 1234. ستُضيفين بريدكِ لاحقاً من لوحة التحكّم."
+          : "Login with your password. You can add your email later from the dashboard."}));
     }
 
-    const emailField = el("div",{class:"auth-field"});
-    emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
-    const emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: (hasAcc && !needsEmailSetup) ? existingAcc.email : ""});
-    emailField.appendChild(emailIn);
-    form.appendChild(emailField);
+    let emailIn = null;
+    if(!nameOnlyMode){
+      /* Show email field only when not in name-only mode */
+      const emailField = el("div",{class:"auth-field"});
+      emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
+      emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: hasAcc ? existingAcc.email : ""});
+      emailField.appendChild(emailIn);
+      form.appendChild(emailField);
+    } else {
+      /* Show the teacher's name as a read-only display field */
+      const nameField = el("div",{class:"auth-field"});
+      nameField.appendChild(el("label",{text:"الاسم · Name"}));
+      nameField.appendChild(el("div",{style:"padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--muted);font-weight:800;direction:rtl;color:var(--ink)",text:"👩‍🏫 أ. " + teacherName}));
+      form.appendChild(nameField);
+    }
 
     const pwdField = el("div",{class:"auth-field"});
     const pwdLabel = !hasAcc ? "Create a password (4+ characters)"
-                     : needsEmailSetup ? "Current password · كلمة المرور الحالية"
+                     : nameOnlyMode ? "كلمة المرور · Password"
                      : "Password";
     pwdField.appendChild(el("label",{for:"t-pwd",text:pwdLabel}));
-    const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder: needsEmailSetup ? "1234" : "••••"});
+    const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder: nameOnlyMode ? "1234" : "••••"});
     pwdField.appendChild(pwdIn);
+    if(nameOnlyMode){
+      pwdField.appendChild(el("div",{class:"auth-hint",style:"direction:rtl",text:"كلمة المرور الافتراضية: 1234 — يمكنكِ تغييرها من لوحة التحكّم بعد الدخول."}));
+    }
     form.appendChild(pwdField);
 
     const btnText = !hasAcc ? "Create account & login"
-                    : needsEmailSetup ? "Activate account · تفعيل الحساب"
+                    : nameOnlyMode ? "دخول · Login"
                     : "Login as teacher · دخول";
     form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:btnText}));
 
     form.addEventListener("submit", e=>{
       e.preventDefault();
-      const email = emailIn.value.trim();
       const pwd = pwdIn.value.trim();
       errDiv.innerHTML = "";
-      if(!email || !email.includes("@")){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter a valid email address."})); return; }
-      if(!pwd || pwd.length < 4){ errDiv.appendChild(el("div",{class:"auth-error",text:"Password must be at least 4 characters."})); return; }
-      if(!hasAcc){
-        AUTH.setTeacherAccount(email, pwd);
+      if(nameOnlyMode){
+        /* Name + password only — email added later from dashboard */
+        if(!pwd){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter the password."})); return; }
+        if(AUTH.simpleHash(pwd) !== existingAcc.pwd){
+          errDiv.appendChild(el("div",{class:"auth-error",text:"كلمة المرور غير صحيحة. الافتراضية: 1234"}));
+          return;
+        }
         AUTH.setSession("teacher","");
         afterLogin();
         return;
       }
-      if(needsEmailSetup){
-        /* Preseeded or legacy: verify current password, then attach email */
-        if(AUTH.simpleHash(pwd) !== existingAcc.pwd){
-          errDiv.appendChild(el("div",{class:"auth-error",text:"Current password is incorrect. Default password is 1234."}));
-          return;
-        }
+      const email = emailIn ? emailIn.value.trim() : "";
+      if(!email || !email.includes("@")){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter a valid email address."})); return; }
+      if(!pwd || pwd.length < 4){ errDiv.appendChild(el("div",{class:"auth-error",text:"Password must be at least 4 characters."})); return; }
+      if(!hasAcc){
         AUTH.setTeacherAccount(email, pwd);
         AUTH.setSession("teacher","");
         afterLogin();
