@@ -2874,6 +2874,35 @@ if("speechSynthesis" in window){
   if(!_voicesLoaded){
     window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
   }
+  /* Chrome bug workaround: after ~15s of silence Chrome pauses the engine
+     and the next speak() call silently fails. A periodic pause/resume keeps
+     the engine warm so lesson Play buttons work throughout a long session. */
+  setInterval(()=>{
+    try{
+      const ss = window.speechSynthesis;
+      if(ss && ss.speaking){ ss.pause(); ss.resume(); }
+    }catch(e){}
+  }, 8000);
+}
+
+/* Site-wide TTS primer — any first user interaction unlocks speech on
+   Chrome/Safari which otherwise block speech outside a gesture. */
+let _siteTTSReady = false;
+function siteTTSPrime(){
+  if(_siteTTSReady || !("speechSynthesis" in window)) return;
+  _siteTTSReady = true;
+  try{
+    const warm = new SpeechSynthesisUtterance(" ");
+    warm.volume = 0;
+    window.speechSynthesis.speak(warm);
+  }catch(e){}
+  loadVoices();
+}
+/* Prime on the very first gesture anywhere on the page */
+if(typeof document !== "undefined"){
+  ["pointerdown","touchstart","keydown","click"].forEach(ev=>{
+    document.addEventListener(ev, siteTTSPrime, {capture:true, passive:true});
+  });
 }
 
 function pickBestVoice(){
@@ -2908,7 +2937,19 @@ function speak(text, cb){
     if(cb) cb();
     return;
   }
-  try{ window.speechSynthesis.cancel(); }catch(e){}
+  const ss = window.speechSynthesis;
+  /* Chrome resume bug workaround — the engine can be in a stuck 'paused'
+     state from a previous session; resume() unsticks it. */
+  try{ ss.resume(); }catch(e){}
+  /* Only cancel if actually speaking — gratuitous cancel() on Chrome can
+     leave the engine in a broken state that drops the next utterance. */
+  if(ss.speaking){
+    try{ ss.cancel(); }catch(e){}
+  }
+  /* Refresh voices in case they finished loading since page start */
+  const freshVoices = ss.getVoices() || [];
+  if(freshVoices.length) _voices = freshVoices;
+
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US";
   const p = prefs.load();
@@ -2918,9 +2959,16 @@ function speak(text, cb){
   const voice = pickBestVoice();
   if(voice){ u.voice = voice; u.lang = voice.lang || "en-US"; }
   u.onend = ()=>{ currentSpeech = null; if(cb) cb(); };
-  u.onerror = ()=>{ currentSpeech = null; if(cb) cb(); };
+  u.onerror = (ev)=>{
+    /* 'canceled'/'interrupted' errors fire when a new utterance pre-empts this one; that is fine.
+       Other errors surface so we at least know something is wrong. */
+    if(ev && ev.error && ev.error !== "canceled" && ev.error !== "interrupted"){
+      try{ console.warn("TTS error:", ev.error); }catch(e){}
+    }
+    currentSpeech = null; if(cb) cb();
+  };
   currentSpeech = u;
-  window.speechSynthesis.speak(u);
+  try{ ss.speak(u); }catch(e){ if(cb) cb(); }
 }
 
 /* Simple, direct Arabic speech — MUST be called inside a user gesture (click).
