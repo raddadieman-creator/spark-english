@@ -6272,80 +6272,70 @@ function showLogin(){
   } else if(authMode === "teacher") {
     const existingAcc = AUTH.getTeacherAccount();
     const hasAcc = !!existingAcc;
-    /* Preseeded account (no email yet) and legacy accounts both log in by NAME + password */
-    const nameOnlyMode = hasAcc && (existingAcc.legacy || (existingAcc.preseeded && !existingAcc.email));
+    /* OPEN mode: preseeded account without email → one-click entry, no password at all */
+    const openMode = hasAcc && existingAcc.preseeded && !existingAcc.email;
     const teacherName = (existingAcc && existingAcc.name) ? existingAcc.name : "";
 
-    if(!hasAcc){
-      form.appendChild(el("div",{class:"auth-success",text:"First time? Enter your email and create a password. Your email will be used to receive student reports."}));
-    } else if(nameOnlyMode){
-      form.appendChild(el("div",{class:"auth-success",style:"font-size:14.5px;line-height:1.6;direction:rtl",
-        text: teacherName
-          ? "مرحباً أ. " + teacherName + " — ادخلي بكلمة المرور 1234. ستُضيفين بريدكِ لاحقاً من لوحة التحكّم."
-          : "Login with your password. You can add your email later from the dashboard."}));
-    }
-
-    let emailIn = null;
-    if(!nameOnlyMode){
-      /* Show email field only when not in name-only mode */
-      const emailField = el("div",{class:"auth-field"});
-      emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
-      emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: hasAcc ? existingAcc.email : ""});
-      emailField.appendChild(emailIn);
-      form.appendChild(emailField);
-    } else {
-      /* Show the teacher's name as a read-only display field */
+    if(openMode){
+      /* One-click login — no form fields */
       const nameField = el("div",{class:"auth-field"});
-      nameField.appendChild(el("label",{text:"الاسم · Name"}));
-      nameField.appendChild(el("div",{style:"padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--muted);font-weight:800;direction:rtl;color:var(--ink)",text:"👩‍🏫 أ. " + teacherName}));
+      nameField.appendChild(el("label",{text:"المعلمة · Teacher"}));
+      nameField.appendChild(el("div",{style:"padding:14px 18px;border:2px solid var(--skills);border-radius:12px;background:linear-gradient(135deg,#fff,var(--skills-tint));font-weight:800;direction:rtl;color:var(--skills);font-size:17px",text:"👩‍🏫 أ. " + teacherName}));
       form.appendChild(nameField);
-    }
-
-    const pwdField = el("div",{class:"auth-field"});
-    const pwdLabel = !hasAcc ? "Create a password (4+ characters)"
-                     : nameOnlyMode ? "كلمة المرور · Password"
-                     : "Password";
-    pwdField.appendChild(el("label",{for:"t-pwd",text:pwdLabel}));
-    const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder: nameOnlyMode ? "1234" : "••••"});
-    pwdField.appendChild(pwdIn);
-    if(nameOnlyMode){
-      pwdField.appendChild(el("div",{class:"auth-hint",style:"direction:rtl",text:"كلمة المرور الافتراضية: 1234 — يمكنكِ تغييرها من لوحة التحكّم بعد الدخول."}));
-    }
-    form.appendChild(pwdField);
-
-    const btnText = !hasAcc ? "Create account & login"
-                    : nameOnlyMode ? "دخول · Login"
-                    : "Login as teacher · دخول";
-    form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:btnText}));
-
-    form.addEventListener("submit", e=>{
-      e.preventDefault();
-      const pwd = pwdIn.value.trim();
-      errDiv.innerHTML = "";
-      if(nameOnlyMode){
-        /* Name + password only — email added later from dashboard */
-        if(!pwd){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter the password."})); return; }
-        if(AUTH.simpleHash(pwd) !== existingAcc.pwd){
-          errDiv.appendChild(el("div",{class:"auth-error",text:"كلمة المرور غير صحيحة. الافتراضية: 1234"}));
-          return;
-        }
+      form.appendChild(el("div",{class:"auth-success",style:"font-size:14px;line-height:1.6;direction:rtl;margin:12px 0",
+        text:"الدخول مفتوح. اضغطي للدخول، ثم أضيفي بريدكِ وكلمة المرور من لوحة التحكّم لتأمين حسابك."}));
+      form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center;font-size:17px;padding:14px",text:"👩‍🏫 دخول · Login"}));
+      form.addEventListener("submit", e=>{
+        e.preventDefault();
         AUTH.setSession("teacher","");
         afterLogin();
-        return;
-      }
-      const email = emailIn ? emailIn.value.trim() : "";
-      if(!email || !email.includes("@")){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter a valid email address."})); return; }
-      if(!pwd || pwd.length < 4){ errDiv.appendChild(el("div",{class:"auth-error",text:"Password must be at least 4 characters."})); return; }
-      if(!hasAcc){
+      });
+    } else if(!hasAcc){
+      form.appendChild(el("div",{class:"auth-success",text:"First time? Enter your email and create a password."}));
+      const emailField = el("div",{class:"auth-field"});
+      emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
+      const emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com"});
+      emailField.appendChild(emailIn);
+      form.appendChild(emailField);
+      const pwdField = el("div",{class:"auth-field"});
+      pwdField.appendChild(el("label",{for:"t-pwd",text:"Create a password (4+ characters)"}));
+      const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder:"••••"});
+      pwdField.appendChild(pwdIn);
+      form.appendChild(pwdField);
+      form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Create account & login"}));
+      form.addEventListener("submit", e=>{
+        e.preventDefault();
+        const email = emailIn.value.trim(), pwd = pwdIn.value.trim();
+        errDiv.innerHTML = "";
+        if(!email || !email.includes("@")){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter a valid email address."})); return; }
+        if(!pwd || pwd.length < 4){ errDiv.appendChild(el("div",{class:"auth-error",text:"Password must be at least 4 characters."})); return; }
         AUTH.setTeacherAccount(email, pwd);
         AUTH.setSession("teacher","");
         afterLogin();
-        return;
-      }
-      if(!AUTH.checkTeacherAccount(email, pwd)){ errDiv.appendChild(el("div",{class:"auth-error",text:"Email or password is incorrect."})); return; }
-      AUTH.setSession("teacher","");
-      afterLogin();
-    });
+      });
+    } else {
+      /* Normal secured login — email + password */
+      const emailField = el("div",{class:"auth-field"});
+      emailField.appendChild(el("label",{for:"t-email",text:"Email address · البريد الإلكتروني"}));
+      const emailIn = el("input",{id:"t-email",type:"email","aria-required":"true",placeholder:"teacher@example.com",value: existingAcc.email || ""});
+      emailField.appendChild(emailIn);
+      form.appendChild(emailField);
+      const pwdField = el("div",{class:"auth-field"});
+      pwdField.appendChild(el("label",{for:"t-pwd",text:"Password"}));
+      const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder:"••••"});
+      pwdField.appendChild(pwdIn);
+      form.appendChild(pwdField);
+      form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Login as teacher · دخول"}));
+      form.addEventListener("submit", e=>{
+        e.preventDefault();
+        const email = emailIn.value.trim(), pwd = pwdIn.value.trim();
+        errDiv.innerHTML = "";
+        if(!email || !pwd){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please fill both fields."})); return; }
+        if(!AUTH.checkTeacherAccount(email, pwd)){ errDiv.appendChild(el("div",{class:"auth-error",text:"Email or password is incorrect."})); return; }
+        AUTH.setSession("teacher","");
+        afterLogin();
+      });
+    }
   }
   wrap.appendChild(form);
 
