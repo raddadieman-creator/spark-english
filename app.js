@@ -2905,6 +2905,105 @@ if(typeof document !== "undefined"){
   });
 }
 
+/* ============ Audio diagnostic widget ============
+   A small floating button that tests speech and shows the exact state.
+   When tapped: speaks a test phrase AND displays a diagnostic report. */
+function showAudioDiagnostic(){
+  const existing = document.getElementById("audio-diag-panel");
+  if(existing){ existing.remove(); return; }
+
+  const panel = el("div",{id:"audio-diag-panel",class:"audio-diag-panel","role":"dialog","aria-label":"Audio diagnostic"});
+
+  const ss = window.speechSynthesis;
+  const voices = ss ? (ss.getVoices() || []) : [];
+  const enVoices = voices.filter(v=>/^en/i.test(v.lang));
+  const arVoices = voices.filter(v=>/^ar/i.test(v.lang));
+  const hasSS = !!ss;
+  const uaMobile = /iphone|ipad|android/i.test(navigator.userAgent||"");
+  const browser = /edg\//i.test(navigator.userAgent) ? "Edge"
+                 : /chrome/i.test(navigator.userAgent) ? "Chrome"
+                 : /safari/i.test(navigator.userAgent) ? "Safari"
+                 : /firefox/i.test(navigator.userAgent) ? "Firefox"
+                 : "Unknown";
+
+  /* Attempt a real test speech INLINE in the click handler */
+  let testFired = false;
+  let testError = "";
+  if(hasSS){
+    try{
+      const u = new SpeechSynthesisUtterance("Audio test. One two three.");
+      u.lang = enVoices[0] ? enVoices[0].lang : "en-US";
+      u.volume = 1; u.rate = 0.95;
+      if(enVoices[0]) u.voice = enVoices[0];
+      u.onerror = (ev)=>{ testError = (ev && ev.error) || "unknown"; };
+      ss.speak(u);
+      testFired = true;
+    }catch(e){ testError = e.message || "exception"; }
+  }
+
+  const row = (label, value, ok)=>{
+    const d = el("div",{class:"diag-row"});
+    d.appendChild(el("span",{class:"diag-label",text:label}));
+    const v = el("span",{class:"diag-value " + (ok ? "ok" : "warn"), text:String(value)});
+    d.appendChild(v);
+    return d;
+  };
+
+  const close = el("button",{class:"diag-close",onclick:()=>panel.remove(),"aria-label":"إغلاق",text:"✕"});
+  panel.appendChild(close);
+  panel.appendChild(el("h3",{text:"🔊 Audio Diagnostic · تشخيص الصوت"}));
+  panel.appendChild(el("p",{style:"margin:0 0 12px;font-size:13px;color:#64748B",text:"إذا سمعتِ العبارة الآن، الصوت يعمل. إذا لم تسمعي، راجعي القائمة أدناه."}));
+
+  panel.appendChild(row("Browser · المتصفح", browser, true));
+  panel.appendChild(row("Device · الجهاز", uaMobile ? "Mobile" : "Desktop", true));
+  panel.appendChild(row("Speech API", hasSS ? "✓ Supported" : "✗ Not supported", hasSS));
+  panel.appendChild(row("Total voices", voices.length, voices.length > 0));
+  panel.appendChild(row("English voices", enVoices.length + (enVoices[0] ? " (" + enVoices[0].name + ")" : ""), enVoices.length > 0));
+  panel.appendChild(row("Arabic voices", arVoices.length + (arVoices[0] ? " (" + arVoices[0].name + ")" : ""), arVoices.length > 0));
+  panel.appendChild(row("Test fired", testFired ? "✓ Sent to engine" : "✗ Failed", testFired));
+  if(testError){
+    panel.appendChild(row("Test error", testError, false));
+  }
+
+  const hint = el("div",{class:"diag-hint"});
+  if(!hasSS){
+    hint.innerHTML = "<b>المشكلة:</b> متصفحك لا يدعم Web Speech API. جرّبي Chrome أو Safari.";
+  } else if(voices.length === 0){
+    hint.innerHTML = "<b>المشكلة:</b> لا توجد أصوات محمّلة بعد. اضغطي <b>إعادة الاختبار</b> بعد ثانيتين.";
+  } else if(enVoices.length === 0){
+    hint.innerHTML = "<b>المشكلة:</b> لا يوجد صوت إنجليزي على جهازك. ثبّتي حزمة صوت إنجليزي من إعدادات النظام.";
+  } else if(!testFired){
+    hint.innerHTML = "<b>المشكلة:</b> فشل إرسال الصوت. قد تكون صفحة المتصفح مكتومة — افحصي أيقونة الصوت في التبويب.";
+  } else {
+    hint.innerHTML = "<b>الحالة:</b> الكود أرسل الصوت للمحرك. إذا لم تسمعي شيئاً، تحقّقي من: (١) صوت النظام مرفوع، (٢) التبويب غير مكتوم (اليمين في عنوان التبويب)، (٣) السمّاعات تعمل.";
+  }
+  panel.appendChild(hint);
+
+  const retryBtn = el("button",{class:"diag-retry",onclick:()=>{panel.remove(); showAudioDiagnostic();},text:"🔄 إعادة الاختبار · Retry"});
+  panel.appendChild(retryBtn);
+
+  document.body.appendChild(panel);
+}
+
+/* Floating button that triggers the diagnostic */
+function mountAudioTestButton(){
+  if(document.getElementById("audio-test-fab")) return;
+  const fab = el("button",{
+    id:"audio-test-fab",
+    class:"audio-test-fab",
+    "aria-label":"اختبار الصوت · Test audio",
+    onclick: showAudioDiagnostic
+  },[document.createTextNode("🔊")]);
+  document.body.appendChild(fab);
+}
+if(typeof document !== "undefined"){
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", mountAudioTestButton);
+  } else {
+    mountAudioTestButton();
+  }
+}
+
 function pickBestVoice(){
   if(!_voices.length) loadVoices();
   if(!_voices.length) return null;

@@ -1689,6 +1689,61 @@ body.large .hero h2{font-size:38px}
   .tabs button{min-width:auto; padding:8px 10px; font-size:13px; flex:1}
 }
 
+/* ============ Audio test FAB + diagnostic panel ============ */
+.audio-test-fab{
+  position:fixed; bottom:14px; inset-inline-start:14px;
+  width:50px; height:50px; border-radius:50%;
+  background:linear-gradient(135deg, #0EA5E9, #0369A1);
+  color:#fff; border:none; cursor:pointer;
+  font-size:24px; box-shadow:0 6px 20px rgba(14,165,233,.4);
+  z-index:9000;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .15s;
+}
+.audio-test-fab:hover{transform:scale(1.1); box-shadow:0 8px 28px rgba(14,165,233,.55)}
+.audio-test-fab:focus-visible{outline:3px solid #F59E0B; outline-offset:3px}
+@media(max-width:600px){
+  .audio-test-fab{width:44px; height:44px; font-size:20px; bottom:10px; inset-inline-start:10px}
+}
+.audio-diag-panel{
+  position:fixed; inset-inline-start:14px; bottom:74px;
+  width:min(360px, calc(100vw - 28px));
+  max-height:min(600px, calc(100vh - 100px));
+  overflow-y:auto;
+  background:#fff; border:2px solid var(--line);
+  border-radius:18px; padding:20px 20px 16px;
+  box-shadow:0 20px 60px rgba(23,36,60,.3);
+  z-index:9001; direction:rtl;
+}
+.audio-diag-panel h3{margin:0 0 8px; font-size:17px; color:var(--ink); text-align:start}
+.diag-close{
+  position:absolute; top:10px; inset-inline-end:10px;
+  background:transparent; border:none; cursor:pointer;
+  font-size:18px; color:#94A3B8; padding:4px 10px; border-radius:8px;
+}
+.diag-close:hover{background:var(--muted); color:var(--ink)}
+.diag-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 0; border-bottom:1px dashed var(--line);
+  font-size:13.5px; direction:ltr;
+}
+.diag-label{color:#64748B; font-weight:600}
+.diag-value{font-weight:700; max-width:60%; text-align:end; word-break:break-word}
+.diag-value.ok{color:#059669}
+.diag-value.warn{color:#DC2626}
+.diag-hint{
+  margin-top:12px; padding:10px 12px; border-radius:10px;
+  background:#FEF3C7; color:#78350F; font-size:13px; line-height:1.6;
+  border:1px dashed #F59E0B;
+}
+.diag-retry{
+  margin-top:10px; width:100%; padding:10px;
+  background:linear-gradient(135deg, #10B981, #059669);
+  color:#fff; border:none; border-radius:10px;
+  font-weight:700; cursor:pointer; font-size:14px;
+}
+.diag-retry:hover{background:linear-gradient(135deg, #059669, #047857)}
+
 /* ============ Stars Class — voice-first name list ============ */
 .stars-names-list{
   display:flex; flex-direction:column; gap:10px;
