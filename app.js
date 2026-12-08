@@ -3335,7 +3335,7 @@ function showHome(){
       const preBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذ القياس القبلي أولاً"}),
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذ القياس القبلي · تحديد المستوى أولاً"}),
             el("div",{style:"color:#334155;font-size:14px",text:"اختبار قصير (١٥ سؤال، ٥ دقائق) قبل أن تبدئي الوحدات، ليقيس معلمتك تطوّرك لاحقاً."})
           ]),
           el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدأ الاختبار · Start"})
@@ -3346,7 +3346,7 @@ function showHome(){
       const postBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7FB,#FCE7F3);border:2px solid var(--rose);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 خذ القياس البعدي"}),
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 قِس تقدّمك (قياس بعدي) · قياس التقدّم"}),
             el("div",{style:"color:#334155;font-size:14px",text:"أحسنتِ! أنهيت الوحدات. خذ نفس الاختبار لنقيس كم تطوّرت."})
           ]),
           el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدأ · Start"})
@@ -5428,7 +5428,7 @@ function showImpactTest(kind){
     return;
   }
   const studentName = sess.name;
-  const labelAr  = kind === "pre" ? "القياس القبلي" : "القياس البعدي";
+  const labelAr  = kind === "pre" ? "القياس القبلي · تحديد المستوى" : "القياس البعدي · قياس التقدّم";
   const labelEn  = kind === "pre" ? "Pre-Test" : "Post-Test";
   const intro = kind === "pre"
     ? "هذا اختبار قصير قبل البدء، يساعد معلمتك على قياس تطوّرك لاحقاً. ١٥ سؤالاً، دون درجة تؤثّر عليك."
@@ -6824,7 +6824,7 @@ function showTeacherDashboard(){
     const baCard = el("div",{class:"before-after-card",dir:"rtl"});
     baCard.appendChild(el("h4",{style:"margin:0 0 10px;text-align:right;font-size:15px",text:"🔄 قبل / بعد · Before / After"}));
     const baLabels = el("div",{class:"ba-labels"});
-    baLabels.innerHTML = '<div>القياس القبلي · Pre</div><div>الأثر · Δ</div><div>القياس البعدي · Post</div>';
+    baLabels.innerHTML = '<div>القياس القبلي · تحديد المستوى · Pre</div><div>الأثر · Δ</div><div>القياس البعدي · قياس التقدّم · Post</div>';
     baCard.appendChild(baLabels);
     studentsWithBoth.forEach(r=>{
       const delta = r.post - r.pre;
@@ -6873,7 +6873,7 @@ function showTeacherDashboard(){
   impactCard.appendChild(el("div",{style:"display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-start"},[
     el("button",{class:"btn btn-core",onclick:()=>printImpactReport(rows, avgPre, avgPost, avgDelta, nBoth),text:"🖨 طباعة تقرير الأثر · Print PDF"}),
     el("button",{class:"btn btn-ghost",onclick:()=>{
-      if(confirm("هل تريدين مسح جميع نتائج القياس القبلي والبعدي؟ (لا يمكن التراجع)")){
+      if(confirm("هل تريد مسح جميع نتائج القياس القبلي · تحديد المستوى والبعدي؟ (لا يمكن التراجع)")){
         try{ localStorage.removeItem(IMPACT_PRE_KEY); localStorage.removeItem(IMPACT_POST_KEY); }catch(e){}
         showTeacherDashboard();
       }
