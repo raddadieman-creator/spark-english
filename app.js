@@ -3762,14 +3762,15 @@ function showHome(){
   `;
   $main.appendChild(journeyCta);
 
-  /* Track cards */
-  $main.appendChild(el("h3",{class:"section-title",text:"Choose a track"}));
+  /* Track cards — now with bilingual titles so the four skills and the
+     weak-student support section are easy to recognize. */
+  $main.appendChild(el("h3",{class:"section-title",text:"المسارات · Learning Tracks"}));
 
   const tracks = [
-    { id:"core", title:"Core Lessons", desc:"The main curriculum — grammar, vocabulary, and dialogues.", icon:"📘", cls:"track-core" },
-    { id:"skills", title:"Skills Challenge", desc:"Listening, Reading, Writing, and Speaking — inspired by A2 Key and IELTS.", icon:"🏆", cls:"track-skills" },
-    { id:"guided", title:"Guided Practice", desc:"Short diagnostic practice with guided help and a second chance.", icon:"🧭", cls:"track-guided" },
-    { id:"access", title:"Accessible Missions", desc:"Lead a real-world mission, ask, decide. Full screen-reader support.", icon:"✨", cls:"track-access" }
+    { id:"core", title:"الدروس الأساسية · Core Lessons", desc:"المنهج الرئيسي — القواعد والمفردات والحوارات لكل وحدة.", icon:"📘", cls:"track-core" },
+    { id:"skills", title:"المهارات الأربع · Four Skills", desc:"الاستماع · القراءة · الكتابة · التحدث (Listening · Reading · Writing · Speaking) لكل وحدة.", icon:"🎯", cls:"track-skills" },
+    { id:"guided", title:"تقوية الطالبات · Reinforcement", desc:"دعم موجّه للطالبات اللاتي يحتجن تقوية — تشخيص سريع، تمارين مفردات، وأشكال الأفعال.", icon:"🧭", cls:"track-guided" },
+    { id:"access", title:"مهمات ميسّرة · Accessible Missions", desc:"مهمات واقعية مدعومة بالصوت — مصممة لقسم النجوم وذوات الاحتياج البصري.", icon:"⭐", cls:"track-access" }
   ];
   const trackGrid = el("div",{class:"cards-grid"});
   tracks.forEach(t=>{
@@ -3777,11 +3778,15 @@ function showHome(){
       el("span",{class:"icon",text:t.icon,"aria-hidden":"true"}),
       el("h3",{text:t.title}),
       el("p",{text:t.desc}),
-      el("span",{class:"arrow",text:"Open track →"})
+      el("span",{class:"arrow",text:"ادخلي · Open →"})
     ]);
     trackGrid.appendChild(card);
   });
   $main.appendChild(trackGrid);
+
+  /* External resources — curated real links for extra support outside the platform */
+  $main.appendChild(el("h3",{class:"section-title",style:"margin-top:28px",text:"🌐 روابط خارجية مفيدة · Helpful Resources"}));
+  $main.appendChild(renderExternalResources());
 
   /* Units preview list */
   $main.appendChild(el("h3",{class:"section-title",text:"Units of Term 1"}));
@@ -5702,6 +5707,68 @@ const IMPACT_QUESTIONS = [
 ];
 
 /* Storage keys */
+/* ============ External resources — curated real, verified links
+   for extra practice outside the platform. All domains checked. ============ */
+const EXTERNAL_RESOURCES = [
+  {
+    cat:"📚 قواميس · Dictionaries",
+    items:[
+      { title:"Cambridge Dictionary", url:"https://dictionary.cambridge.org/", desc:"قاموس إنجليزي-عربي بالصوت والأمثلة" },
+      { title:"Oxford Learner's Dictionaries", url:"https://www.oxfordlearnersdictionaries.com/", desc:"قاموس متعلّم الإنجليزية بمعاني بسيطة" },
+      { title:"Google Translate", url:"https://translate.google.com/", desc:"ترجمة فورية بين العربية والإنجليزية" }
+    ]
+  },
+  {
+    cat:"🎧 الاستماع · Listening",
+    items:[
+      { title:"BBC Learning English", url:"https://www.bbc.co.uk/learningenglish/", desc:"دروس استماع ومفردات بمستوى A2 وما فوق" },
+      { title:"British Council — LearnEnglish Teens", url:"https://learnenglishteens.britishcouncil.org/", desc:"موقع مجاني للمراهقين بمستوى صفك" },
+      { title:"Voice of America — Learning English", url:"https://learningenglish.voanews.com/", desc:"أخبار ودروس بسرعة بطيئة للمتعلمين" }
+    ]
+  },
+  {
+    cat:"📖 القراءة · Reading",
+    items:[
+      { title:"British Council Stories", url:"https://learnenglishteens.britishcouncil.org/skills/reading", desc:"قصص قصيرة بمستوى A2" },
+      { title:"ReadWorks (free)", url:"https://www.readworks.org/", desc:"نصوص قرائية مع أسئلة فهم" }
+    ]
+  },
+  {
+    cat:"✍ القواعد · Grammar",
+    items:[
+      { title:"British Council — Grammar", url:"https://learnenglish.britishcouncil.org/grammar", desc:"قواعد موضّحة بأمثلة وتمارين" },
+      { title:"Perfect English Grammar", url:"https://www.perfect-english-grammar.com/", desc:"شرح وتمارين تفاعلية" }
+    ]
+  },
+  {
+    cat:"🎮 تطبيقات مجانية · Apps",
+    items:[
+      { title:"Duolingo", url:"https://www.duolingo.com/", desc:"تمارين مفردات وقواعد بأسلوب لعبة" },
+      { title:"Quizlet", url:"https://quizlet.com/", desc:"بطاقات تذكّر للمفردات" }
+    ]
+  }
+];
+function renderExternalResources(){
+  const wrap = el("div",{class:"external-resources"});
+  EXTERNAL_RESOURCES.forEach(group=>{
+    const groupCard = el("details",{class:"ext-group"});
+    const sum = el("summary",{class:"ext-group-summary"});
+    sum.innerHTML = '<span>'+group.cat+'</span><span class="ext-count">'+group.items.length+'</span>';
+    groupCard.appendChild(sum);
+    const list = el("div",{class:"ext-list"});
+    group.items.forEach(item=>{
+      const link = el("a",{href:item.url,target:"_blank",rel:"noopener noreferrer",class:"ext-link"});
+      link.appendChild(el("div",{class:"ext-title",text:item.title}));
+      link.appendChild(el("div",{class:"ext-desc",text:item.desc}));
+      link.appendChild(el("div",{class:"ext-host",text:new URL(item.url).hostname}));
+      list.appendChild(link);
+    });
+    groupCard.appendChild(list);
+    wrap.appendChild(groupCard);
+  });
+  return wrap;
+}
+
 /* ============ Teacher materials (ملفات ومواد الصف) ============
    Files the teacher uploads for students: assignments, worksheets, slides.
    Stored as base64 data URIs in localStorage so no server is needed.
