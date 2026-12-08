@@ -1309,6 +1309,43 @@ textarea.writing-area:focus{border-color:var(--skills); outline:none; background
   font-size:13px; padding:0;
 }
 
+/* ============ Persistent "Back to Start" floating button ============ */
+.back-to-start-fab{
+  position:fixed; top:14px; right:14px;
+  z-index:100;
+  display:inline-flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+  color:#fff; border:2px solid #fff;
+  padding:10px 16px; border-radius:999px;
+  font-family:"Fredoka","Nunito","IBM Plex Sans Arabic",sans-serif;
+  font-weight:800; font-size:13.5px;
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(220,38,38,.35), 0 2px 4px rgba(0,0,0,.1);
+  transition:transform .15s, box-shadow .15s;
+  direction:rtl;
+  letter-spacing:.2px;
+}
+.back-to-start-fab:hover{
+  transform:translateY(-2px) scale(1.03);
+  box-shadow:0 10px 24px rgba(220,38,38,.45), 0 2px 4px rgba(0,0,0,.1);
+}
+.back-to-start-fab:active{transform:translateY(0) scale(1)}
+.back-to-start-fab:focus-visible{outline:3px solid #F59E0B; outline-offset:3px}
+.back-to-start-fab .btsf-icon{
+  font-size:16px; line-height:1;
+  display:inline-flex; align-items:center;
+}
+@media(max-width:600px){
+  .back-to-start-fab{
+    top:10px; right:10px;
+    padding:8px 13px; font-size:12.5px;
+  }
+  .back-to-start-fab .btsf-icon{font-size:14px}
+}
+@media print{
+  .back-to-start-fab{display:none !important}
+}
+
 /* ============ Print styles ============ */
 @media print{
   header, footer, .main-nav, .guide-fab, .guide-panel, .skip-link,
@@ -9149,6 +9186,8 @@ function showLogin(){
   document.querySelectorAll("nav.main-nav button").forEach(b => b.style.display = "none");
   const existingChip = document.querySelector(".session-chip");
   if(existingChip) existingChip.remove();
+  const existingFab = document.querySelector(".back-to-start-fab");
+  if(existingFab) existingFab.remove();
   const wrap = el("div",{class:"auth-wrap auth-hero-wrap",role:"region","aria-label":"Welcome"});
 
   /* Decorative hero */
@@ -9850,10 +9889,34 @@ function sessionLogout(){
   showLogin();
 }
 
+/* ============ One-click escape: Back to Start FAB ============ */
+function backToStart(){
+  try{ AUTH.logout(); }catch(e){}
+  showLogin();
+}
+function renderBackToStartFab(){
+  const existing = document.querySelector(".back-to-start-fab");
+  if(existing) existing.remove();
+  const sess = AUTH.getSession();
+  if(!sess) return; /* already on login/welcome */
+  const fab = el("button",{
+    class:"back-to-start-fab",
+    type:"button",
+    title:"العودة لصفحة البداية · Back to Start",
+    "aria-label":"العودة لصفحة البداية",
+    onclick:backToStart
+  },[
+    el("span",{class:"btsf-icon","aria-hidden":"true",text:"🏠"}),
+    document.createTextNode("صفحة البداية")
+  ]);
+  document.body.appendChild(fab);
+}
+
 /* ============ Session chip in main nav ============ */
 function renderSessionChip(){
   const existing = document.querySelector(".session-chip");
   if(existing) existing.remove();
+  renderBackToStartFab();
   const sess = AUTH.getSession();
   if(!sess) return;
   const label = sess.role === "teacher" ? "🎓 Teacher" : sess.role === "student" ? "👤 " + sess.name : "👤 Guest";
