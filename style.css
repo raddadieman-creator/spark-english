@@ -30,11 +30,11 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  /* Arabic face FIRST so every Arabic character gets correct dots and
-     ligatures even when it sits inside a mixed-direction string.
-     Latin faces follow as fallbacks for Latin-only substrings. */
-  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",
-              "Inter","SF Pro Text",system-ui,-apple-system,sans-serif;
+  /* Teen-friendly Nunito for Latin UI, IBM Plex Sans Arabic for Arabic.
+     Arabic listed near the front so Arabic characters in mixed strings
+     still render with correct dots and ligatures. */
+  font-family:"Nunito","IBM Plex Sans Arabic","Noto Sans Arabic",
+              "Segoe UI","SF Pro Text",system-ui,-apple-system,sans-serif;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
   text-rendering:optimizeLegibility;
@@ -55,10 +55,11 @@ button, a, input, select, textarea{font-family:inherit}
 [dir="rtl"], [lang="ar"]{
   font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,sans-serif;
 }
-/* Display-weight headings use DM Sans for Latin — a bit tighter than Inter */
+/* Display-weight headings use Fredoka — rounded, friendly, teen-appropriate */
 h1, h2, h3, .page-title, .brand h1{
-  font-family:"DM Sans","IBM Plex Sans Arabic","Noto Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
-  letter-spacing:-0.02em;
+  font-family:"Fredoka","Nunito","IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,sans-serif;
+  letter-spacing:-0.015em;
+  font-weight:700;
 }
 h1[dir="rtl"], h2[dir="rtl"], h3[dir="rtl"],
 .page-title[dir="rtl"]{
@@ -102,12 +103,15 @@ header{
 }
 .brand-btn:hover::after, .brand-btn:focus-visible::after{opacity:.7}
 .brand h1{
-  font-size:30px; font-weight:900; margin:0; letter-spacing:-0.025em;
-  display:flex; align-items:center; gap:10px;
+  font-size:42px; font-weight:700; margin:0; letter-spacing:-0.015em;
+  display:flex; align-items:center; gap:14px;
   color:#F8FAFC;   /* near-white on the dark navy header — high contrast */
-  font-family:"DM Sans","Inter",sans-serif;
+  font-family:"Fredoka","Nunito",sans-serif;
   line-height:1;
-  text-shadow:0 1px 2px rgba(0,0,0,.2);
+  text-shadow:0 2px 4px rgba(0,0,0,.25);
+}
+@media(max-width:600px){
+  .brand h1{font-size:32px; gap:10px}
 }
 /* Second-color accent — vivid magenta→crimson, deeper than before */
 .brand h1 .brand-accent{
@@ -142,15 +146,15 @@ header{
   flex-shrink:0;
 }
 .brand .logo .logo-letter{
-  font-size:38px; font-weight:900; color:#fff;
-  font-family:"DM Sans","Inter",sans-serif;
-  letter-spacing:-0.04em;
+  font-size:42px; font-weight:700; color:#fff;
+  font-family:"Fredoka","Nunito",sans-serif;
+  letter-spacing:-0.02em;
   text-shadow:
     0 2px 6px rgba(0,0,0,.35),
     0 1px 0 rgba(0,0,0,.25);
   -webkit-text-fill-color:#fff;
   line-height:1; display:inline-block;
-  transform:translateY(-2px) rotate(5deg);  /* counter-rotate so S sits straighter */
+  transform:translateY(-1px) rotate(5deg);
 }
 /* Floating sparks around the logo */
 .brand .logo .logo-spark{
@@ -178,11 +182,12 @@ header{
   .brand .logo .logo-letter{font-size:32px}
 }
 .brand p{
-  margin:4px 0 0 76px; color:#CBD5E1; font-size:13.5px; font-weight:600;
+  margin:6px 0 0 76px; color:#CBD5E1; font-size:14px; font-weight:600;
   letter-spacing:.3px;
+  font-family:"Nunito",sans-serif;
 }
 @media(max-width:600px){
-  .brand p{margin-left:64px}
+  .brand p{margin-left:64px; font-size:12.5px}
 }
 nav.main-nav{display:flex; gap:4px; flex-wrap:wrap}
 nav.main-nav button{
@@ -1899,13 +1904,13 @@ body.large .hero h2{font-size:38px}
 .wo-eyebrow{
   font-size:11px; font-weight:800; letter-spacing:3px;
   color:#94A3B8; text-transform:uppercase;
-  font-family:"DM Sans","Inter",sans-serif;
+  font-family:"Fredoka","Nunito",sans-serif;
   margin-bottom:4px;
 }
 .wo-heading{
   margin:0; font-size:32px; font-weight:900; letter-spacing:-0.03em;
   color:#0F172A;
-  font-family:"DM Sans","Inter",sans-serif;
+  font-family:"Fredoka","Nunito",sans-serif;
 }
 .wo-grid{
   display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;
@@ -1948,7 +1953,7 @@ body.large .hero h2{font-size:38px}
 .wo-en{
   font-weight:900; font-size:19px; letter-spacing:-0.02em;
   color:currentColor;
-  font-family:"DM Sans","Inter",sans-serif;
+  font-family:"Fredoka","Nunito",sans-serif;
   line-height:1;
 }
 .wo-ar{

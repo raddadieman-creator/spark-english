@@ -5959,7 +5959,7 @@ function showImpactTest(kind){
     congrats.appendChild(el("div",{style:"font-size:10px;font-weight:700;letter-spacing:2px;color:#64748B;margin-bottom:6px",
       text: kind === "pre" ? "PLACEMENT COMPLETE" : "PROGRESS RECORDED"
     }));
-    congrats.appendChild(el("div",{style:"font-size:48px;font-weight:900;color:var(--core);margin:4px 0 8px;font-family:'DM Sans',sans-serif;letter-spacing:-0.03em",text:score+"%"}));
+    congrats.appendChild(el("div",{style:"font-size:48px;font-weight:900;color:var(--core);margin:4px 0 8px;font-family:'Fredoka',sans-serif;letter-spacing:-0.03em",text:score+"%"}));
     congrats.appendChild(el("div",{style:"font-size:14px;color:#64748B;margin-bottom:14px",text:correct+" out of "+total+" correct"}));
     congrats.appendChild(el("p",{dir:"rtl",style:"color:#334155;margin:0 auto 14px;max-width:420px;line-height:1.7",
       text: kind === "pre"
