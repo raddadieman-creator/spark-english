@@ -3007,43 +3007,141 @@ function announceSection(label){
   }catch(e){}
 }
 
-/* Mount the always-visible read-aloud bar on each page render, but only for Stars students */
-function mountStarsReaderBar(){
-  const existing = document.getElementById("stars-reader-bar");
-  if(existing) existing.remove();
-  if(!isStarsStudent()) return;
-  const main = document.getElementById("main");
-  if(!main) return;
+/* ============ Click-to-read + interactive event sounds (Stars Class) ============ */
 
-  const bar = el("div",{id:"stars-reader-bar",class:"stars-reader-bar","role":"region","aria-label":"قارئ الصفحة"});
-  const readBtn = el("button",{
-    class:"stars-reader-btn primary",
-    "aria-label":"اقرأ كل محتوى الصفحة",
-    onclick:function(){
-      /* Must speak synchronously inside click for iOS Safari */
-      stopStarsReader();
-      const segments = collectReadableSegments(main);
-      if(!segments.length){
-        announce("No readable content on this page.");
+/* Speak a single element's text, picking the right voice by language.
+   Called by the click-to-read delegate below. */
+function speakElementText(elt){
+  if(!elt || !("speechSynthesis" in window)) return;
+  /* Prefer aria-label, then title, then innerText */
+  let text = elt.getAttribute && (elt.getAttribute("aria-label") || elt.getAttribute("title") || elt.getAttribute("alt"));
+  if(!text) text = (elt.innerText || elt.textContent || "").trim();
+  if(!text || text.length < 1) return;
+  text = text.replace(/\s+/g, " ").slice(0, 400);
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    const hasAr = /[؀-ۿ]/.test(text);
+    u.lang = hasAr ? "ar-SA" : "en-US";
+    u.rate = 0.9; u.volume = 1;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const v = voices.find(x=>x.lang.toLowerCase().startsWith(hasAr?"ar":"en"));
+    if(v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* Interactive sound effects — short Web Audio tones that cue events.
+   Each effect is a small scripted waveform, no files. */
+function playCueSound(kind){
+  try{
+    if(!window.__sparkAudio){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      window.__sparkAudio = new AC();
+    }
+    const ctx = window.__sparkAudio;
+    if(ctx.state === "suspended") ctx.resume();
+    const now = ctx.currentTime;
+    const beep = (freq, start, dur, type, gain)=>{
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, now + start);
+      g.gain.setValueAtTime(0, now + start);
+      g.gain.linearRampToValueAtTime(gain || 0.3, now + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now + start); osc.stop(now + start + dur + 0.05);
+    };
+    /* Palette of cue sounds */
+    if(kind === "tap"){            /* Soft click for any tap */
+      beep(1200, 0, 0.08, "sine", 0.18);
+    } else if(kind === "preTest"){ /* Rising bright major triad — Placement Check */
+      beep(523.25, 0,    0.18, "sine");    /* C5 */
+      beep(659.25, 0.1,  0.18, "sine");    /* E5 */
+      beep(783.99, 0.2,  0.3,  "sine");    /* G5 */
+      beep(1046.5, 0.3,  0.45, "triangle", 0.25); /* C6 bell */
+    } else if(kind === "postTest"){/* Triumphant fanfare */
+      beep(659.25, 0,    0.14, "square", 0.2);
+      beep(783.99, 0.14, 0.14, "square", 0.2);
+      beep(1046.5, 0.28, 0.5,  "sine", 0.3);
+    } else if(kind === "correct"){ /* Pleasant up-chirp */
+      beep(880, 0,    0.1,  "sine");
+      beep(1318.51, 0.08, 0.2, "sine");
+    } else if(kind === "wrong"){   /* Gentle down-tone — not harsh */
+      beep(392, 0,    0.14, "sine", 0.22);
+      beep(329.63, 0.1, 0.22, "sine", 0.2);
+    } else if(kind === "unit"){    /* Unit complete — bell cascade */
+      beep(1046.5, 0,    0.3, "triangle", 0.3);
+      beep(1318.51, 0.15, 0.4, "triangle", 0.25);
+      beep(1568, 0.3,   0.5, "triangle", 0.2);
+    } else if(kind === "nav"){     /* Soft page-change swoosh */
+      beep(660, 0, 0.08, "sine", 0.15);
+      beep(880, 0.06, 0.12, "sine", 0.15);
+    } else if(kind === "button"){  /* Button press */
+      beep(1400, 0, 0.06, "square", 0.12);
+    }
+  }catch(e){}
+}
+
+/* Mount click-to-read only for Stars Class students */
+let _starsClickHandler = null;
+function mountStarsClickReader(){
+  /* Remove any previous delegate to avoid stacking */
+  if(_starsClickHandler){
+    document.removeEventListener("click", _starsClickHandler, true);
+    _starsClickHandler = null;
+  }
+  if(!isStarsStudent()) return;
+  _starsClickHandler = function(ev){
+    const t = ev.target;
+    if(!t || t.nodeType !== 1) return;
+    /* Do NOT intercept actual interactive controls — they need their own handlers to run */
+    const interactive = t.closest && t.closest("button, a, input, textarea, select, [role=button], [role=radio], [role=tab], [role=menuitem], label");
+    if(interactive){
+      /* Play a tiny tap cue but let the click proceed normally.
+         For buttons that already produce speech (name buttons, Play), the tap cue layers nicely. */
+      playCueSound("tap");
+      /* Speak the control's label too so the student knows what they tapped */
+      setTimeout(()=>speakElementText(interactive), 60);
+      return;
+    }
+    /* Non-interactive: read the tapped text node's parent */
+    let elt = t;
+    /* Walk up until we hit something with meaningful text */
+    while(elt && elt !== document.body){
+      const txt = (elt.innerText || elt.textContent || "").trim();
+      if(txt && txt.length >= 2){
+        playCueSound("tap");
+        speakElementText(elt);
         return;
       }
-      readSegmentsAloud(segments);
-      bar.classList.add("reading");
-      readBtn.textContent = "🔊 جاري القراءة... · Reading";
+      elt = elt.parentNode;
     }
-  },[document.createTextNode("🔊 اقرأ كل شيء · Read everything")]);
-  const stopBtn = el("button",{
-    class:"stars-reader-btn stop",
-    "aria-label":"توقّف عن القراءة",
-    onclick:function(){
-      stopStarsReader();
-      bar.classList.remove("reading");
-      readBtn.textContent = "🔊 اقرأ كل شيء · Read everything";
-    }
-  },[document.createTextNode("⏸ توقّف · Stop")]);
-  bar.appendChild(readBtn);
-  bar.appendChild(stopBtn);
-  main.insertBefore(bar, main.firstChild);
+  };
+  document.addEventListener("click", _starsClickHandler, true);
+}
+
+/* Discreet floating indicator so Stars students know click-to-read is on */
+function mountStarsReaderBar(){
+  const existing = document.getElementById("stars-reader-chip");
+  if(existing) existing.remove();
+  if(!isStarsStudent()){
+    document.body.classList.remove("stars-mode");
+    return;
+  }
+  document.body.classList.add("stars-mode");
+  const chip = el("div",{
+    id:"stars-reader-chip",
+    class:"stars-reader-chip",
+    "role":"status",
+    "aria-label":"وضع القراءة باللمس مفعّل"
+  });
+  chip.innerHTML = '<span aria-hidden="true">⭐</span> اضغط على أي شيء لسماعه';
+  const main = document.getElementById("main");
+  if(main) main.insertBefore(chip, main.firstChild);
+  mountStarsClickReader();
 }
 
 /* ============ Audio diagnostic widget ============
@@ -3482,7 +3580,7 @@ function showHome(){
             el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 تحديد المستوى · Placement Check"}),
             el("div",{style:"color:#334155;font-size:14px",text:"١٥ سؤالاً قصيراً تحدّد مستواك الأساسي قبل بدء الوحدات. ٥ دقائق فقط، ولا تؤثّر درجتها في إنجازك."})
           ]),
-          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدأ · Start"})
+          el("button",{class:"btn btn-core",onclick:()=>{ playCueSound("preTest"); showImpactTest("pre"); },text:"ابدأ · Start"})
         ])
       ]);
       $main.appendChild(preBanner);
@@ -3493,7 +3591,7 @@ function showHome(){
             el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 قياس التقدّم · Progress Check"}),
             el("div",{style:"color:#334155;font-size:14px",text:"أنهيت الوحدات — رائع. نفس الأسئلة السابقة لنرى حجم التطوّر."})
           ]),
-          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدأ · Start"})
+          el("button",{class:"btn btn-core",onclick:()=>{ playCueSound("postTest"); showImpactTest("post"); },text:"ابدأ · Start"})
         ])
       ]);
       $main.appendChild(postBanner);
@@ -5619,6 +5717,8 @@ function showImpactTest(kind){
       const optBtn = el("button",{
         class:"option" + (selected ? " selected" : ""),
         onclick:()=>{
+          /* Cue tone: correct vs wrong (placement/progress tests still give feedback) */
+          playCueSound(i === q.correct ? "correct" : "wrong");
           state.answers[q.id] = i;
           renderQuestion();
         },
