@@ -1105,7 +1105,12 @@ const PRESEED_STUDENTS = [
   "pwd": "9460"
  }
 ];
-const PRESEED_TEACHER_NAME = 'حصة السبيعي';
+const PRESEED_TEACHER_NAME = 'حصة ناصر السبيعي';
+const PRESEED_TEACHER_NAME_EN = 'Hissa Naser Al-Subaei';
+const PRESEED_SCHOOL_AR = 'المتوسطة الثانية بجازان';
+const PRESEED_SCHOOL_EN = 'Second Intermediate School, Jazan';
+const PRESEED_PRINCIPAL_AR = 'حياة عبدالله المجلي';
+const PRESEED_PRINCIPAL_EN = 'Hayah Abdullah Mjali';
 const PRESEED_TEACHER_PWD = '1234';
 /* GOALROOM — Course content for Super Goal 2, Grade 8, Term 1 */
 const COURSE = {
@@ -5343,13 +5348,15 @@ document.querySelectorAll("nav.main-nav button").forEach(b=>{
 });
 
 /* ============ PRESEED (one-time data load) ============ */
-const PRESEED_VERSION_KEY = "spark-preseed-v2";
+const PRESEED_VERSION_KEY = "spark-preseed-v3";
 function runPreseed(){
   try{
     if(localStorage.getItem(PRESEED_VERSION_KEY)) return; /* already seeded */
     if(typeof PRESEED_STUDENTS === "undefined") return;
     /* Clear old v1 data so new preseed takes effect */
-    try{ localStorage.removeItem("spark-preseed-v1"); }catch(e){}
+    try{ localStorage.removeItem("spark-preseed-v1"); localStorage.removeItem("spark-preseed-v2"); }catch(e){}
+    /* Also reset the existing teacher account so the new full name / school are picked up */
+    try{ localStorage.removeItem("lingua-lane-teacher-account"); }catch(e){}
 
     /* Teacher account */
     if(typeof PRESEED_TEACHER_NAME !== "undefined" && typeof PRESEED_TEACHER_PWD !== "undefined"){
@@ -6417,6 +6424,21 @@ function showLogin(){
   /* Compact hero — smaller so login is visible without scrolling */
   wrap.appendChild(hero);
 
+  /* Teacher identity banner — gold logo + school + principal */
+  const identity = el("div",{class:"teacher-identity",dir:"rtl","aria-label":"Teacher identity"});
+  identity.innerHTML = `
+    <div class="ti-logos">
+      <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم" onerror="this.style.display='none'" />
+      <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher" />
+    </div>
+    <div class="ti-info">
+      <div class="ti-row"><span class="ti-label">المعلمة · Teacher</span><span class="ti-value">${typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei"}<br>${typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي"}</span></div>
+      <div class="ti-row"><span class="ti-label">المدرسة · School</span><span class="ti-value">${typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan"}<br>${typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان"}</span></div>
+      <div class="ti-row"><span class="ti-label">القائدة · Principal</span><span class="ti-value">${typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali"}<br>${typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي"}</span></div>
+    </div>
+  `;
+  wrap.appendChild(identity);
+
   /* Launch particle title animation after DOM paint */
   setTimeout(()=>animateSparkTitle(), 60);
 
@@ -7166,6 +7188,20 @@ function showTeacherDashboard(){
   clearMain();
   setActiveNav("home");
   renderSessionChip();
+  /* Teacher identity banner at the top of her own dashboard */
+  const dashIdentity = el("div",{class:"teacher-identity",dir:"rtl"});
+  dashIdentity.innerHTML = `
+    <div class="ti-logos">
+      <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم" onerror="this.style.display='none'" />
+      <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei" />
+    </div>
+    <div class="ti-info">
+      <div class="ti-row"><span class="ti-label">المعلمة · Teacher</span><span class="ti-value">${typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei"}<br>${typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي"}</span></div>
+      <div class="ti-row"><span class="ti-label">المدرسة · School</span><span class="ti-value">${typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan"}<br>${typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان"}</span></div>
+      <div class="ti-row"><span class="ti-label">القائدة · Principal</span><span class="ti-value">${typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali"}<br>${typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي"}</span></div>
+    </div>
+  `;
+  $main.appendChild(dashIdentity);
   $main.appendChild(el("h2",{class:"page-title",text:"🎓 لوحة المعلمة · Teacher Dashboard"}));
   $main.appendChild(el("p",{class:"page-sub",text:"إدارة الطلاب، توليد كلمات المرور، مراجعة التقدم، وطباعة التقارير."}));
 
