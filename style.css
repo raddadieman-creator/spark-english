@@ -125,25 +125,64 @@ header{
   box-shadow:0 1px 4px rgba(236,72,153,.5);
 }
 .brand .logo{
-  width:46px; height:46px; border-radius:12px;
+  position:relative;
+  width:62px; height:62px; border-radius:16px;
   /* Richer two-direction gradient — royal purple → magenta → crimson */
-  background:linear-gradient(135deg,#5B21B6 0%, #9333EA 30%, #DB2777 65%, #BE123C 100%);
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,.3) 0%, transparent 40%),
+    linear-gradient(135deg,#5B21B6 0%, #9333EA 30%, #DB2777 60%, #E11D48 85%, #F59E0B 100%);
   display:inline-flex; align-items:center; justify-content:center;
-  color:#fff; font-weight:900; font-size:24px;
   box-shadow:
-    0 8px 20px rgba(91,33,182,.4),
-    0 2px 6px rgba(190,18,60,.3),
-    inset 0 -3px 0 rgba(0,0,0,.2),
-    inset 0 2px 0 rgba(255,255,255,.2);
-  -webkit-text-fill-color:#fff;
-  font-family:"DM Sans","Inter",sans-serif;
-  transform:rotate(-4deg);
-  text-shadow:0 2px 4px rgba(0,0,0,.2);
+    0 12px 28px rgba(91,33,182,.45),
+    0 4px 10px rgba(225,29,72,.3),
+    inset 0 -4px 0 rgba(0,0,0,.22),
+    inset 0 3px 0 rgba(255,255,255,.3);
+  transform:rotate(-5deg);
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+  flex-shrink:0;
 }
-.brand-btn:hover .brand .logo{transform:rotate(0deg) scale(1.05)}
+.brand .logo .logo-letter{
+  font-size:38px; font-weight:900; color:#fff;
+  font-family:"DM Sans","Inter",sans-serif;
+  letter-spacing:-0.04em;
+  text-shadow:
+    0 2px 6px rgba(0,0,0,.35),
+    0 1px 0 rgba(0,0,0,.25);
+  -webkit-text-fill-color:#fff;
+  line-height:1; display:inline-block;
+  transform:translateY(-2px) rotate(5deg);  /* counter-rotate so S sits straighter */
+}
+/* Floating sparks around the logo */
+.brand .logo .logo-spark{
+  position:absolute; color:#FBBF24;
+  font-size:14px; font-weight:900; pointer-events:none;
+  text-shadow:0 0 8px rgba(251,191,36,.9);
+  animation:sparkFloat 3s ease-in-out infinite;
+  -webkit-text-fill-color:#FBBF24;
+}
+.brand .logo .logo-spark.s1{top:-6px; right:-6px; animation-delay:0s}
+.brand .logo .logo-spark.s2{bottom:-4px; left:-4px; font-size:11px; color:#F472B6; -webkit-text-fill-color:#F472B6; text-shadow:0 0 6px rgba(244,114,182,.8); animation-delay:.8s}
+.brand .logo .logo-spark.s3{top:40%; left:-10px; font-size:10px; color:#A78BFA; -webkit-text-fill-color:#A78BFA; text-shadow:0 0 6px rgba(167,139,250,.8); animation-delay:1.5s}
+@keyframes sparkFloat{
+  0%,100%{transform:translate(0,0) scale(1); opacity:.9}
+  50%{transform:translate(2px,-3px) scale(1.2); opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand .logo .logo-spark{animation:none}
+}
+.brand-btn:hover .brand .logo{transform:rotate(0deg) scale(1.08)}
+.brand-btn:hover .brand .logo .logo-letter{transform:translateY(-2px) rotate(0deg)}
+
+@media(max-width:600px){
+  .brand .logo{width:52px; height:52px; border-radius:14px}
+  .brand .logo .logo-letter{font-size:32px}
+}
 .brand p{
-  margin:2px 0 0 56px; color:#CBD5E1; font-size:13.5px; font-weight:600;
+  margin:4px 0 0 76px; color:#CBD5E1; font-size:13.5px; font-weight:600;
   letter-spacing:.3px;
+}
+@media(max-width:600px){
+  .brand p{margin-left:64px}
 }
 nav.main-nav{display:flex; gap:4px; flex-wrap:wrap}
 nav.main-nav button{
