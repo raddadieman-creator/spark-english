@@ -30,8 +30,14 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  /* Tajawal + Cairo render Arabic cleanly; Atkinson/Inter handle Latin */
-  font-family:"Tajawal","Cairo","Atkinson Hyperlegible","Inter","Segoe UI","Noto Sans Arabic",system-ui,-apple-system,sans-serif;
+  /* Modern stack used by language-learning sites (Duolingo-style sans).
+     IBM Plex Sans Arabic → crisp, professional Arabic.
+     Inter → clean, modern Latin body text.
+     DM Sans → used for display sizes. */
+  font-family:"Inter","IBM Plex Sans Arabic","Segoe UI","SF Pro Text",system-ui,-apple-system,sans-serif;
+  font-feature-settings:"cv05","cv08","cv11","ss01";
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
   background:var(--bg);
   background-image:
     radial-gradient(circle at 10% 0%, rgba(167,139,250,.08) 0%, transparent 35%),
@@ -44,8 +50,22 @@ body{
   min-height:100vh;
 }
 button, a, input, select, textarea{font-family:inherit}
-/* Explicit Arabic text — force a proper Arabic font even inside mixed-direction strings */
-[dir="rtl"], [lang="ar"]{font-family:"Tajawal","Cairo","Noto Sans Arabic","Segoe UI",system-ui,sans-serif}
+/* Any Arabic / RTL text uses a known-good Arabic face so letter shapes,
+   dots and ligatures render correctly on every OS */
+[dir="rtl"], [lang="ar"]{
+  font-family:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",system-ui,sans-serif;
+  font-feature-settings:normal;
+}
+/* Display-weight headings use DM Sans for Latin — a bit tighter than Inter */
+h1, h2, h3, .page-title, .brand h1{
+  font-family:"DM Sans","Inter","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+  letter-spacing:-0.02em;
+}
+h1[dir="rtl"], h2[dir="rtl"], h3[dir="rtl"],
+.page-title[dir="rtl"]{
+  font-family:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",system-ui,sans-serif;
+  letter-spacing:0;
+}
 :focus-visible{outline:var(--focus); outline-offset:3px; border-radius:8px}
 .skip-link{
   position:absolute; left:-9999px; top:0;

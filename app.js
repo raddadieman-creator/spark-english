@@ -3335,10 +3335,10 @@ function showHome(){
       const preBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#F0F9FF,#DBEAFE);border:2px solid var(--core);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 خذ القياس القبلي · تحديد المستوى أولاً"}),
-            el("div",{style:"color:#334155;font-size:14px",text:"اختبار قصير (١٥ سؤال، ٥ دقائق) قبل أن تبدئي الوحدات، ليقيس معلمتك تطوّرك لاحقاً."})
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"📊 تحديد المستوى · Placement Check"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"١٥ سؤالاً قصيراً تحدّد مستواك الأساسي قبل بدء الوحدات. ٥ دقائق فقط، ولا تؤثّر درجتها في إنجازك."})
           ]),
-          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدأ الاختبار · Start"})
+          el("button",{class:"btn btn-core",onclick:()=>showImpactTest("pre"),text:"ابدأ · Start"})
         ])
       ]);
       $main.appendChild(preBanner);
@@ -3346,8 +3346,8 @@ function showHome(){
       const postBanner = el("div",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7FB,#FCE7F3);border:2px solid var(--rose);margin-bottom:16px;direction:rtl"},[
         el("div",{style:"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:relative"},[
           el("div",{},[
-            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 قِس تقدّمك (قياس بعدي) · قياس التقدّم"}),
-            el("div",{style:"color:#334155;font-size:14px",text:"أحسنتِ! أنهيت الوحدات. خذ نفس الاختبار لنقيس كم تطوّرت."})
+            el("div",{style:"font-weight:800;font-size:17px;margin-bottom:4px",text:"🎯 قياس التقدّم · Progress Check"}),
+            el("div",{style:"color:#334155;font-size:14px",text:"أنهيت الوحدات — رائع. نفس الأسئلة السابقة لنرى حجم التطوّر."})
           ]),
           el("button",{class:"btn btn-core",onclick:()=>showImpactTest("post"),text:"ابدأ · Start"})
         ])
@@ -5424,17 +5424,20 @@ function showImpactTest(kind){
   clearMain();
   const sess = AUTH.getSession();
   if(!sess || sess.role !== "student"){
-    $main.appendChild(el("p",{text:"Please log in as a student to take the test."}));
+    $main.appendChild(el("p",{text:"Student sign-in required to open this check."}));
     return;
   }
   const studentName = sess.name;
-  const labelAr  = kind === "pre" ? "القياس القبلي · تحديد المستوى" : "القياس البعدي · قياس التقدّم";
-  const labelEn  = kind === "pre" ? "Pre-Test" : "Post-Test";
+  const labelAr  = kind === "pre" ? "تحديد المستوى" : "قياس التقدّم";
+  const labelEn  = kind === "pre" ? "Placement Check" : "Progress Check";
   const intro = kind === "pre"
-    ? "هذا اختبار قصير قبل البدء، يساعد معلمتك على قياس تطوّرك لاحقاً. ١٥ سؤالاً، دون درجة تؤثّر عليك."
-    : "أحسنتِ! قد أنهيت الوحدات. هذا نفس الاختبار السابق لنقيس كم تطوّرت.";
-  $main.appendChild(el("h2",{class:"page-title",text:"📊 "+labelAr+" · "+labelEn}));
-  $main.appendChild(el("p",{class:"page-sub",dir:"rtl",text:intro}));
+    ? "خمس عشرة سؤالاً سريعاً تُحدّد مستواك قبل بدء الوحدات. لا توجد علامات ترسب فيها — غرضها رسم نقطة البداية فقط."
+    : "نفس أسئلة بداية الفصل، لنرى الفرق بعد الوحدات الثماني.";
+  const titleWrap = el("div",{style:"text-align:center;margin-bottom:8px"});
+  titleWrap.appendChild(el("div",{style:"font-size:11px;font-weight:700;letter-spacing:2px;color:#64748B;margin-bottom:4px",text:labelEn.toUpperCase()}));
+  titleWrap.appendChild(el("h2",{class:"page-title",style:"margin:0",dir:"rtl",text:labelAr}));
+  $main.appendChild(titleWrap);
+  $main.appendChild(el("p",{class:"page-sub",dir:"rtl",style:"text-align:center;max-width:580px;margin:0 auto 24px",text:intro}));
 
   const state = { answers:{}, current:0 };
   const total = IMPACT_QUESTIONS.length;
@@ -5517,13 +5520,17 @@ function showImpactTest(kind){
     navRow.innerHTML = "";
     progress.textContent = "";
     progressBar.firstChild.style.width = "100%";
-    const congrats = el("div",{style:"text-align:center;padding:14px 0"});
-    congrats.appendChild(el("div",{style:"font-size:48px;margin-bottom:8px",text:"🎉"}));
-    congrats.appendChild(el("h3",{style:"margin:0 0 8px;font-size:22px",text:"Thank you!"}));
-    congrats.appendChild(el("p",{dir:"rtl",style:"color:#334155;margin:0 0 14px",
+    const congrats = el("div",{style:"text-align:center;padding:18px 0"});
+    congrats.appendChild(el("div",{style:"font-size:56px;margin-bottom:10px;color:var(--ok)",text:"✓"}));
+    congrats.appendChild(el("div",{style:"font-size:10px;font-weight:700;letter-spacing:2px;color:#64748B;margin-bottom:6px",
+      text: kind === "pre" ? "PLACEMENT COMPLETE" : "PROGRESS RECORDED"
+    }));
+    congrats.appendChild(el("div",{style:"font-size:48px;font-weight:900;color:var(--core);margin:4px 0 8px;font-family:'DM Sans',sans-serif;letter-spacing:-0.03em",text:score+"%"}));
+    congrats.appendChild(el("div",{style:"font-size:14px;color:#64748B;margin-bottom:14px",text:correct+" out of "+total+" correct"}));
+    congrats.appendChild(el("p",{dir:"rtl",style:"color:#334155;margin:0 auto 14px;max-width:420px;line-height:1.7",
       text: kind === "pre"
-        ? "شكراً لك! درجتك القبلية: "+score+"٪ ("+correct+"/"+total+"). يمكنك الآن البدء بالوحدات."
-        : "درجتك البعدية: "+score+"٪ ("+correct+"/"+total+"). معلمتك ستشاهد الفرق في لوحتها."
+        ? "تم تسجيل نقطة البداية. يمكنك الآن استكشاف الوحدات بترتيبك الخاص."
+        : "تم حفظ النتيجة. ستظهر مقارنة قبل/بعد في لوحة المعلمة."
     }));
     const pre  = getImpactResult("pre", studentName);
     const post = getImpactResult("post", studentName);
@@ -5538,7 +5545,7 @@ function showImpactTest(kind){
     card.appendChild(congrats);
     const btns = el("div",{style:"display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"});
     btns.appendChild(el("button",{class:"btn btn-core",onclick:showHome,text:"🏠 Home"}));
-    btns.appendChild(el("button",{class:"btn btn-ghost",onclick:()=>showImpactTest(kind),text:"Retake"}));
+    btns.appendChild(el("button",{class:"btn btn-ghost",onclick:()=>showImpactTest(kind),text:"Try again"}));
     card.appendChild(btns);
   }
 
