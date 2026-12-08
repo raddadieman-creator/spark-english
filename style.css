@@ -2038,6 +2038,64 @@ body.large .hero h2{font-size:38px}
   .stars-voice-mic.listening{animation:none}
 }
 
+/* ============ Stars Class screen reader bar ============ */
+.stars-reader-bar{
+  position:sticky; top:0; z-index:50;
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  padding:14px 18px; margin-bottom:18px;
+  background:linear-gradient(135deg, #BE185D 0%, #9D174D 100%);
+  border-radius:16px;
+  box-shadow:0 8px 24px rgba(190,24,93,.35);
+  border:3px solid #F472B6;
+}
+.stars-reader-bar::before{
+  content:"⭐"; font-size:24px;
+  margin-inline-end:4px;
+}
+.stars-reader-btn{
+  flex:1; min-width:140px;
+  padding:16px 22px; border:none; border-radius:12px;
+  cursor:pointer; font-family:inherit;
+  font-size:17px; font-weight:800;
+  transition:all .18s;
+  min-height:56px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.stars-reader-btn.primary{
+  background:#fff; color:#9D174D;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+.stars-reader-btn.primary:hover,
+.stars-reader-btn.primary:focus-visible{
+  background:#FEF3C7;
+  transform:translateY(-2px);
+  outline:3px solid #F59E0B; outline-offset:3px;
+}
+.stars-reader-btn.stop{
+  background:rgba(255,255,255,.2); color:#fff;
+  border:2px solid rgba(255,255,255,.4);
+}
+.stars-reader-btn.stop:hover,
+.stars-reader-btn.stop:focus-visible{
+  background:rgba(255,255,255,.3);
+  outline:3px solid #F59E0B; outline-offset:3px;
+}
+.stars-reader-bar.reading .stars-reader-btn.primary{
+  background:#FEF3C7; color:#92400E;
+  animation:readerPulse 1.6s ease-in-out infinite;
+}
+@keyframes readerPulse{
+  0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  50%{box-shadow:0 0 0 8px rgba(255,255,255,.3), 0 4px 12px rgba(0,0,0,.15)}
+}
+@media(max-width:600px){
+  .stars-reader-bar{padding:12px 14px; margin-bottom:14px}
+  .stars-reader-btn{font-size:15px; padding:14px 16px; min-height:52px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stars-reader-bar.reading .stars-reader-btn.primary{animation:none}
+}
+
 /* ============ Audio test FAB + diagnostic panel ============ */
 .audio-test-fab{
   position:fixed; bottom:14px; inset-inline-start:14px;

@@ -2905,6 +2905,147 @@ if(typeof document !== "undefined"){
   });
 }
 
+/* ============ Stars Class screen reader (قارئ شامل) ============
+   For students in the Stars Class (class A), every page gets a large
+   'Read everything' button that reads all visible content aloud,
+   plus auto-announces the page title when navigation changes. */
+function isStarsStudent(){
+  try{
+    const sess = AUTH.getSession();
+    if(!sess || sess.role !== "student") return false;
+    const student = AUTH.listStudents().find(s=>s.name === sess.name);
+    return !!(student && (student.class === "A" || student.accessibilityBundle));
+  }catch(e){ return false; }
+}
+
+/* Collect the readable text content of a root element.
+   Returns an ordered array of {text, lang} segments for the TTS queue. */
+function collectReadableSegments(root){
+  const segments = [];
+  if(!root) return segments;
+  const skipTags = {"SCRIPT":1,"STYLE":1,"NOSCRIPT":1,"INPUT":1,"TEXTAREA":1,"SELECT":1,"CANVAS":1};
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node){
+      const p = node.parentNode;
+      if(!p || skipTags[p.tagName]) return NodeFilter.FILTER_REJECT;
+      /* Skip hidden content */
+      let el = p;
+      while(el && el !== root){
+        const style = el.nodeType === 1 ? window.getComputedStyle(el) : null;
+        if(style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) return NodeFilter.FILTER_REJECT;
+        if(el.getAttribute && el.getAttribute("aria-hidden") === "true") return NodeFilter.FILTER_REJECT;
+        el = el.parentNode;
+      }
+      const text = node.nodeValue.replace(/\s+/g," ").trim();
+      if(!text || text.length < 2) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  while(walker.nextNode()){
+    const node = walker.currentNode;
+    const text = node.nodeValue.replace(/\s+/g," ").trim();
+    /* Detect direction from closest [dir] or content */
+    let probe = node.parentNode;
+    let dir = "ltr";
+    while(probe && probe.nodeType === 1){
+      const d = probe.getAttribute && probe.getAttribute("dir");
+      if(d){ dir = d; break; }
+      probe = probe.parentNode;
+    }
+    /* Heuristic: if the text has Arabic letters, treat as Arabic */
+    const hasAr = /[؀-ۿ]/.test(text);
+    segments.push({ text, lang: hasAr ? "ar-SA" : "en-US" });
+  }
+  return segments;
+}
+
+let _starsReaderActive = false;
+let _starsReaderQueue = [];
+function stopStarsReader(){
+  _starsReaderActive = false;
+  _starsReaderQueue = [];
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+}
+function readSegmentsAloud(segments){
+  if(!("speechSynthesis" in window)){
+    announce("Audio playback is not supported on this browser.");
+    return;
+  }
+  _starsReaderActive = true;
+  _starsReaderQueue = segments.slice();
+  const voices = window.speechSynthesis.getVoices() || [];
+  const arVoice = voices.find(v=>/^ar/i.test(v.lang) || /arabic/i.test(v.name||""));
+  const enVoice = voices.find(v=>/^en/i.test(v.lang)) || voices[0];
+  const speakNext = ()=>{
+    if(!_starsReaderActive || !_starsReaderQueue.length) return;
+    const seg = _starsReaderQueue.shift();
+    const u = new SpeechSynthesisUtterance(seg.text);
+    u.lang = seg.lang;
+    u.rate = 0.9; u.volume = 1; u.pitch = 1;
+    if(seg.lang === "ar-SA" && arVoice){ u.voice = arVoice; }
+    else if(enVoice){ u.voice = enVoice; }
+    u.onend = ()=>{ if(_starsReaderActive) speakNext(); };
+    u.onerror = ()=>{ if(_starsReaderActive) speakNext(); };
+    try{ window.speechSynthesis.speak(u); }catch(e){ if(_starsReaderActive) speakNext(); }
+  };
+  speakNext();
+}
+
+/* Announce the current page title and section when navigating */
+function announceSection(label){
+  if(!isStarsStudent()) return;
+  if(!("speechSynthesis" in window)) return;
+  try{
+    const u = new SpeechSynthesisUtterance(label);
+    const hasAr = /[؀-ۿ]/.test(label);
+    u.lang = hasAr ? "ar-SA" : "en-US";
+    u.rate = 0.9; u.volume = 1;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const v = voices.find(x=>x.lang.startsWith(hasAr?"ar":"en"));
+    if(v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* Mount the always-visible read-aloud bar on each page render, but only for Stars students */
+function mountStarsReaderBar(){
+  const existing = document.getElementById("stars-reader-bar");
+  if(existing) existing.remove();
+  if(!isStarsStudent()) return;
+  const main = document.getElementById("main");
+  if(!main) return;
+
+  const bar = el("div",{id:"stars-reader-bar",class:"stars-reader-bar","role":"region","aria-label":"قارئ الصفحة"});
+  const readBtn = el("button",{
+    class:"stars-reader-btn primary",
+    "aria-label":"اقرأ كل محتوى الصفحة",
+    onclick:function(){
+      /* Must speak synchronously inside click for iOS Safari */
+      stopStarsReader();
+      const segments = collectReadableSegments(main);
+      if(!segments.length){
+        announce("No readable content on this page.");
+        return;
+      }
+      readSegmentsAloud(segments);
+      bar.classList.add("reading");
+      readBtn.textContent = "🔊 جاري القراءة... · Reading";
+    }
+  },[document.createTextNode("🔊 اقرأ كل شيء · Read everything")]);
+  const stopBtn = el("button",{
+    class:"stars-reader-btn stop",
+    "aria-label":"توقّف عن القراءة",
+    onclick:function(){
+      stopStarsReader();
+      bar.classList.remove("reading");
+      readBtn.textContent = "🔊 اقرأ كل شيء · Read everything";
+    }
+  },[document.createTextNode("⏸ توقّف · Stop")]);
+  bar.appendChild(readBtn);
+  bar.appendChild(stopBtn);
+  main.insertBefore(bar, main.firstChild);
+}
+
 /* ============ Audio diagnostic widget ============
    A small floating button that tests speech and shows the exact state.
    When tapped: speaks a test phrase AND displays a diagnostic report. */
@@ -3264,11 +3405,14 @@ function el(tag, props, children){
   return n;
 }
 function clearMain(){
+  stopStarsReader();
   stopSpeak();
   $main.innerHTML = "";
   $main.focus();
   /* Mira reacts to page changes */
   if(typeof miraAnimate === "function") miraAnimate("wave");
+  /* Stars Class reader bar — mounted after the next paint so new page content is visible to the reader */
+  setTimeout(mountStarsReaderBar, 50);
 }
 function breadcrumb(items){
   const bc = el("nav",{class:"breadcrumb","aria-label":"Breadcrumb"});
@@ -5024,6 +5168,16 @@ function setActiveNav(view){
   document.querySelectorAll("nav.main-nav button").forEach(b=>{
     b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false");
   });
+  /* For Stars Class students, speak the section name on navigation */
+  if(isStarsStudent()){
+    const labels = {
+      home: "الصفحة الرئيسية",
+      units: "رحلة النجوم، الوحدات الثماني",
+      progress: "تقدّمك",
+      accessibility: "إعدادات الوصول"
+    };
+    if(labels[view]) announceSection(labels[view]);
+  }
 }
 document.querySelectorAll("nav.main-nav button").forEach(b=>{
   b.addEventListener("click",()=>{
