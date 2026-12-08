@@ -3784,9 +3784,6 @@ function showHome(){
   });
   $main.appendChild(trackGrid);
 
-  /* External resources — curated real links for extra support outside the platform */
-  $main.appendChild(el("h3",{class:"section-title",style:"margin-top:28px",text:"🌐 روابط خارجية مفيدة · Helpful Resources"}));
-  $main.appendChild(renderExternalResources());
 
   /* Units preview list */
   $main.appendChild(el("h3",{class:"section-title",text:"Units of Term 1"}));
@@ -6547,7 +6544,7 @@ function showLogin(){
 
   wrap.appendChild(optionsWrap);
 
-  /* Platform overview — branded product-style names, mobile-first */
+  /* Platform overview — each feature card expands to its own curated resources */
   const overview = el("section",{class:"welcome-overview","aria-label":"Features"});
   const ovHead = el("div",{class:"wo-head"});
   ovHead.appendChild(el("div",{class:"wo-eyebrow",text:"FEATURES"}));
@@ -6556,21 +6553,82 @@ function showLogin(){
   const overviewGrid = el("div",{class:"wo-grid"});
 
   const features = [
-    { icon:"🎯", en:"Quartet",  ar:"الرباعية", desc:"Listening · Reading · Writing · Speaking.", color:"skills" },
-    { icon:"🧭", en:"Boost",    ar:"دعم",      desc:"Targeted catch-up with diagnostic and guided practice.", color:"guided" },
-    { icon:"🏆", en:"Elite",    ar:"نخبة",     desc:"Enrichment challenges beyond the grade level.", color:"core" },
-    { icon:"⭐", en:"Stars",    ar:"نجوم",     desc:"Built for low-vision learners — tap to hear.", color:"access" },
-    { icon:"📊", en:"Pulse",    ar:"نبض",      desc:"Placement and progress checks with teacher reports.", color:"core" },
-    { icon:"🌐", en:"Beyond",   ar:"آفاق",     desc:"British Council · Cambridge · BBC · Oxford.", color:"skills" }
+    {
+      icon:"🎯", en:"Quartet", ar:"الرباعية",
+      desc:"Listening · Reading · Writing · Speaking.", color:"skills",
+      resources:[
+        { label:"BBC 6 Minute English — Listening", url:"https://www.bbc.co.uk/learningenglish/english/features/6-minute-english" },
+        { label:"British Council — Reading A2", url:"https://learnenglishteens.britishcouncil.org/skills/reading/a2-reading" },
+        { label:"British Council — Writing", url:"https://learnenglishteens.britishcouncil.org/skills/writing" },
+        { label:"British Council — Speaking", url:"https://learnenglishteens.britishcouncil.org/skills/speaking" }
+      ]
+    },
+    {
+      icon:"🧭", en:"Boost", ar:"دعم",
+      desc:"Slow-paced support — podcasts, simple news, and pronunciation drills.", color:"guided",
+      resources:[
+        { label:"VOA Learning English (slow speech)", url:"https://learningenglish.voanews.com/" },
+        { label:"American English — U.S. Department of State", url:"https://americanenglish.state.gov/" },
+        { label:"News in Levels — 3 difficulty levels", url:"https://www.newsinlevels.com/" },
+        { label:"ESLPod — ESL conversation podcasts", url:"https://www.eslpod.com/" },
+        { label:"Rachel's English — pronunciation YouTube", url:"https://www.youtube.com/user/rachelsenglish" },
+        { label:"Simple English Wikipedia", url:"https://simple.wikipedia.org/" }
+      ]
+    },
+    {
+      icon:"🏆", en:"Elite", ar:"نخبة",
+      desc:"Exam prep and enrichment: TOEFL, IELTS, Duolingo, Cambridge.", color:"core",
+      resources:[
+        { label:"ETS — TOEFL Junior Practice", url:"https://www.ets.org/toefl-junior.html" },
+        { label:"Cambridge — Key for Schools (KET)", url:"https://www.cambridgeenglish.org/exams-and-tests/key-for-schools/" },
+        { label:"Cambridge — Preliminary for Schools (PET)", url:"https://www.cambridgeenglish.org/exams-and-tests/preliminary-for-schools/" },
+        { label:"British Council — IELTS Preparation", url:"https://takeielts.britishcouncil.org/prepare-test" },
+        { label:"Duolingo English Test — Official Prep", url:"https://englishtest.duolingo.com/preparation" },
+        { label:"TED-Ed — Short lessons in English", url:"https://ed.ted.com/" },
+        { label:"Khan Academy — Grammar", url:"https://www.khanacademy.org/humanities/grammar" }
+      ]
+    },
+    {
+      icon:"⭐", en:"Stars", ar:"نجوم",
+      desc:"Built for low-vision learners — tap to hear, audio-first.", color:"access",
+      resources:[
+        { label:"BBC Learning English Podcasts", url:"https://www.bbc.co.uk/learningenglish/english/features/podcasts" },
+        { label:"Librivox — Free audio books", url:"https://librivox.org/" },
+        { label:"Bookshare — Accessible reading (register)", url:"https://www.bookshare.org/" }
+      ]
+    },
+    {
+      icon:"📊", en:"Pulse", ar:"نبض",
+      desc:"Placement and progress checks with teacher reports.", color:"core",
+      resources:[
+        { label:"Cambridge — Free Online Test", url:"https://www.cambridgeenglish.org/test-your-english/" },
+        { label:"British Council — Level Test", url:"https://learnenglish.britishcouncil.org/online-english-level-test" },
+        { label:"EF SET — Free Standard Test", url:"https://www.efset.org/" }
+      ]
+    }
   ];
+
   features.forEach(f=>{
-    const card = el("div",{class:"wo-card wo-"+f.color});
-    card.appendChild(el("div",{class:"wo-icon","aria-hidden":"true",text:f.icon}));
+    const card = el("details",{class:"wo-card wo-"+f.color});
+    const summary = el("summary",{class:"wo-summary"});
+    summary.appendChild(el("div",{class:"wo-icon","aria-hidden":"true",text:f.icon}));
     const titles = el("div",{class:"wo-titles"});
     titles.appendChild(el("div",{class:"wo-en",text:f.en}));
     titles.appendChild(el("div",{class:"wo-ar",dir:"rtl",lang:"ar",text:f.ar}));
-    card.appendChild(titles);
-    card.appendChild(el("div",{class:"wo-desc",text:f.desc}));
+    summary.appendChild(titles);
+    summary.appendChild(el("div",{class:"wo-desc",text:f.desc}));
+    summary.appendChild(el("div",{class:"wo-chevron","aria-hidden":"true",text:"⌄"}));
+    card.appendChild(summary);
+    if(f.resources && f.resources.length){
+      const links = el("div",{class:"wo-links"});
+      f.resources.forEach(r=>{
+        const a = el("a",{href:r.url,target:"_blank",rel:"noopener noreferrer",class:"wo-link"});
+        a.appendChild(el("span",{class:"wo-link-text",text:r.label}));
+        try{ a.appendChild(el("span",{class:"wo-link-host",text:new URL(r.url).hostname.replace(/^www\./,"")})); }catch(e){}
+        links.appendChild(a);
+      });
+      card.appendChild(links);
+    }
     overviewGrid.appendChild(card);
   });
   overview.appendChild(overviewGrid);

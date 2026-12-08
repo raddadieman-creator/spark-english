@@ -1875,21 +1875,35 @@ body.large .hero h2{font-size:38px}
 .wo-card{
   position:relative; overflow:hidden;
   background:#fff; border:1.5px solid var(--line);
-  border-radius:16px; padding:18px 16px 14px;
+  border-radius:16px;
   transition:all .2s;
-  display:flex; flex-direction:column; gap:6px;
-  cursor:default;
-  min-height:140px;
+  cursor:pointer;
 }
 .wo-card::before{
   content:""; position:absolute; top:0; left:0; right:0; height:3px;
   background:currentColor; opacity:.9;
 }
 .wo-card:hover{
-  transform:translateY(-3px);
   box-shadow:0 10px 24px rgba(23,36,60,.1);
   border-color:currentColor;
 }
+.wo-card[open]{
+  border-color:currentColor;
+  box-shadow:0 10px 24px rgba(23,36,60,.12);
+}
+.wo-summary{
+  padding:18px 16px 14px;
+  display:flex; flex-direction:column; gap:6px;
+  list-style:none;
+  min-height:140px; position:relative;
+}
+.wo-summary::-webkit-details-marker{display:none}
+.wo-chevron{
+  position:absolute; top:14px; inset-inline-end:14px;
+  font-size:18px; font-weight:900; color:currentColor;
+  transition:transform .2s;
+}
+.wo-card[open] .wo-chevron{transform:rotate(180deg)}
 .wo-icon{font-size:28px; line-height:1; margin-bottom:2px}
 .wo-titles{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
 .wo-en{
@@ -1913,18 +1927,46 @@ body.large .hero h2{font-size:38px}
 .wo-guided{color:#9A3412}
 .wo-access{color:#BE185D}
 
+/* Expanded resource list inside a card */
+.wo-links{
+  padding:0 14px 14px;
+  display:grid; gap:6px;
+  border-top:1px dashed rgba(0,0,0,.08);
+  padding-top:12px;
+  margin-top:0;
+}
+.wo-link{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 12px; background:#F8FAFC;
+  border:1px solid rgba(0,0,0,.05); border-radius:10px;
+  text-decoration:none; color:currentColor;
+  font-size:13px; font-weight:600;
+  transition:all .15s;
+  font-family:"Inter",sans-serif;
+}
+.wo-link:hover{
+  background:#fff; border-color:currentColor;
+  transform:translateY(-1px);
+}
+.wo-link-text{flex:1; color:var(--ink); line-height:1.3}
+.wo-link-host{
+  font-size:11px; color:#94A3B8; font-family:monospace;
+  flex-shrink:0;
+}
+
 /* Mobile — tighter but still readable */
 @media(max-width:600px){
   .wo-heading{font-size:26px}
-  .wo-card{padding:14px 14px 12px; min-height:120px}
+  .wo-summary{padding:14px 14px 12px; min-height:120px}
   .wo-en{font-size:17px}
   .wo-ar{font-size:12px}
   .wo-desc{font-size:12.5px}
   .wo-icon{font-size:24px}
+  .wo-link{padding:9px 10px; font-size:12.5px}
 }
 @media(max-width:400px){
-  .wo-grid{grid-template-columns:repeat(2, 1fr); gap:8px}
-  .wo-card{padding:12px}
+  .wo-grid{grid-template-columns:1fr; gap:8px}
+  .wo-summary{padding:12px}
 }
 
 /* ============ External resources ============ */
