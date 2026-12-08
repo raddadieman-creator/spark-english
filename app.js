@@ -6435,32 +6435,28 @@ function showLogin(){
   const identity = el("div",{class:"teacher-identity","aria-label":"Teacher identity"});
   identity.innerHTML = `
     <div class="ti-inner">
-      <div class="ti-moe-wrap">
-        <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
-        <div class="ti-moe-caption">Kingdom of Saudi Arabia</div>
+      <div class="ti-topbar">
+        <div class="ti-corner">
+          <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
+          <div class="ti-school-stack">
+            <div class="ti-school-eyebrow">Ministry of Education</div>
+            <div class="ti-school-en">${_sEn}</div>
+            <div class="ti-school-ar">${_sAr}</div>
+          </div>
+        </div>
+        <div class="ti-teacher-corner">
+          <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
+        </div>
       </div>
-      <div class="ti-divider" aria-hidden="true"></div>
       <div class="ti-info">
         <div class="ti-eyebrow">English Teacher</div>
         <h2 class="ti-teacher-en">${_tEn}</h2>
         <div class="ti-teacher-ar">${_tAr}</div>
-        <div class="ti-meta">
-          <div class="ti-meta-item">
-            <div class="ti-meta-label">School</div>
-            <div class="ti-meta-value-en">${_sEn}</div>
-            <div class="ti-meta-value-ar">${_sAr}</div>
-          </div>
-          <div class="ti-meta-sep" aria-hidden="true"></div>
-          <div class="ti-meta-item">
-            <div class="ti-meta-label">Principal</div>
-            <div class="ti-meta-value-en">${_pEn}</div>
-            <div class="ti-meta-value-ar">${_pAr}</div>
-          </div>
+        <div class="ti-principal">
+          <div class="ti-principal-label">Principal</div>
+          <div class="ti-principal-en">${_pEn}</div>
+          <div class="ti-principal-ar">${_pAr}</div>
         </div>
-      </div>
-      <div class="ti-divider" aria-hidden="true"></div>
-      <div class="ti-teacher-wrap">
-        <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
       </div>
     </div>
   `;
@@ -7225,32 +7221,28 @@ function showTeacherDashboard(){
   const dashIdentity = el("div",{class:"teacher-identity"});
   dashIdentity.innerHTML = `
     <div class="ti-inner">
-      <div class="ti-moe-wrap">
-        <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
-        <div class="ti-moe-caption">Kingdom of Saudi Arabia</div>
+      <div class="ti-topbar">
+        <div class="ti-corner">
+          <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
+          <div class="ti-school-stack">
+            <div class="ti-school-eyebrow">Ministry of Education</div>
+            <div class="ti-school-en">${_dSEn}</div>
+            <div class="ti-school-ar">${_dSAr}</div>
+          </div>
+        </div>
+        <div class="ti-teacher-corner">
+          <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
+        </div>
       </div>
-      <div class="ti-divider" aria-hidden="true"></div>
       <div class="ti-info">
         <div class="ti-eyebrow">English Teacher</div>
         <h2 class="ti-teacher-en">${_dTEn}</h2>
         <div class="ti-teacher-ar">${_dTAr}</div>
-        <div class="ti-meta">
-          <div class="ti-meta-item">
-            <div class="ti-meta-label">School</div>
-            <div class="ti-meta-value-en">${_dSEn}</div>
-            <div class="ti-meta-value-ar">${_dSAr}</div>
-          </div>
-          <div class="ti-meta-sep" aria-hidden="true"></div>
-          <div class="ti-meta-item">
-            <div class="ti-meta-label">Principal</div>
-            <div class="ti-meta-value-en">${_dPEn}</div>
-            <div class="ti-meta-value-ar">${_dPAr}</div>
-          </div>
+        <div class="ti-principal">
+          <div class="ti-principal-label">Principal</div>
+          <div class="ti-principal-en">${_dPEn}</div>
+          <div class="ti-principal-ar">${_dPAr}</div>
         </div>
-      </div>
-      <div class="ti-divider" aria-hidden="true"></div>
-      <div class="ti-teacher-wrap">
-        <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
       </div>
     </div>
   `;
