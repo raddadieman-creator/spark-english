@@ -3718,6 +3718,35 @@ function showHome(){
     }
   }
 
+  /* Teacher materials for students (if any) */
+  if(sess.role === "student" || sess.role === "guest"){
+    const mats = getTeacherMaterials();
+    if(mats.length){
+      const matsCard = el("details",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7ED,#FED7AA);border:2px solid var(--guided);margin-bottom:16px;padding:0;overflow:hidden"});
+      matsCard.setAttribute("open","");
+      const summary = el("summary",{style:"cursor:pointer;padding:16px 20px;font-weight:800;font-size:16px;direction:rtl;display:flex;justify-content:space-between;align-items:center;list-style:none"});
+      summary.innerHTML = '<span>📎 ملفات ومواد من معلمتك · Class Materials</span><span style="background:var(--guided);color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700">'+mats.length+'</span>';
+      matsCard.appendChild(summary);
+      const matsList = el("div",{style:"padding:0 16px 16px;display:grid;gap:8px;direction:rtl"});
+      mats.slice().reverse().forEach(m=>{
+        const date = new Date(m.uploadedAt).toLocaleDateString("ar-SA");
+        const row = el("a",{href:m.dataUri,download:m.filename,style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);transition:transform .15s"});
+        row.appendChild(el("div",{style:"font-size:28px;flex-shrink:0",text:fileEmoji(m.type)}));
+        const info = el("div",{style:"flex:1;min-width:0"});
+        info.appendChild(el("div",{style:"font-weight:700;font-size:14px;text-align:right;word-break:break-word",text:m.title}));
+        if(m.description){
+          info.appendChild(el("div",{style:"font-size:12px;color:#64748B;text-align:right;margin-top:2px",text:m.description}));
+        }
+        info.appendChild(el("div",{style:"font-size:11px;color:#94A3B8;margin-top:2px;direction:ltr;text-align:right",text:date+" · "+formatFileSize(m.size)}));
+        row.appendChild(info);
+        row.appendChild(el("span",{style:"color:var(--guided);font-weight:800;font-size:14px",text:"⬇"}));
+        matsList.appendChild(row);
+      });
+      matsCard.appendChild(matsList);
+      $main.appendChild(matsCard);
+    }
+  }
+
   /* Journey CTA — prominent link to the visual map */
   const journeyCta = el("button",{
     class:"journey-cta-home",
@@ -5673,6 +5702,68 @@ const IMPACT_QUESTIONS = [
 ];
 
 /* Storage keys */
+/* ============ Teacher materials (ملفات ومواد الصف) ============
+   Files the teacher uploads for students: assignments, worksheets, slides.
+   Stored as base64 data URIs in localStorage so no server is needed.
+   Per-file cap: 2 MB. Total store: soft-limited by localStorage (~5 MB). */
+const TEACHER_MATERIALS_KEY = "spark-teacher-materials";
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+function getTeacherMaterials(){
+  try{ return JSON.parse(localStorage.getItem(TEACHER_MATERIALS_KEY) || "[]"); }catch(e){ return []; }
+}
+function saveTeacherMaterials(list){
+  try{ localStorage.setItem(TEACHER_MATERIALS_KEY, JSON.stringify(list)); }catch(e){
+    alert("لم يُحفظ الملف — تجاوز سعة التخزين. احذف ملفاً قديماً أو قلّص الحجم.");
+  }
+}
+function addTeacherMaterial(file, title, description){
+  return new Promise((resolve, reject)=>{
+    if(file.size > MAX_FILE_BYTES){
+      reject(new Error("الحجم أكبر من ٢ ميجابايت. اضغط الملف أو اقسمه."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const list = getTeacherMaterials();
+      list.push({
+        id: "mat_" + Date.now(),
+        title: title || file.name,
+        description: description || "",
+        filename: file.name,
+        type: file.type || "application/octet-stream",
+        size: file.size,
+        dataUri: reader.result,
+        uploadedAt: Date.now()
+      });
+      saveTeacherMaterials(list);
+      resolve(list[list.length-1]);
+    };
+    reader.onerror = ()=>reject(new Error("تعذّر قراءة الملف."));
+    reader.readAsDataURL(file);
+  });
+}
+function removeTeacherMaterial(id){
+  const list = getTeacherMaterials().filter(m=>m.id !== id);
+  saveTeacherMaterials(list);
+}
+function formatFileSize(bytes){
+  if(bytes < 1024) return bytes + " B";
+  if(bytes < 1024*1024) return Math.round(bytes/1024) + " KB";
+  return (bytes/1024/1024).toFixed(1) + " MB";
+}
+function fileEmoji(type){
+  if(!type) return "📄";
+  if(type.startsWith("image/")) return "🖼";
+  if(type.startsWith("video/")) return "🎞";
+  if(type.startsWith("audio/")) return "🎧";
+  if(type.includes("pdf")) return "📕";
+  if(type.includes("word") || type.includes("document")) return "📝";
+  if(type.includes("excel") || type.includes("sheet")) return "📊";
+  if(type.includes("powerpoint") || type.includes("presentation")) return "🎞";
+  if(type.includes("zip") || type.includes("archive")) return "📦";
+  return "📄";
+}
+
 const IMPACT_PRE_KEY  = "spark-impact-pre";   /* object: {studentName: {score, correct, total, answers, takenAt}} */
 const IMPACT_POST_KEY = "spark-impact-post";
 
@@ -7166,6 +7257,67 @@ function showTeacherDashboard(){
     },style:"color:var(--warn)",text:"مسح النتائج"})
   ]));
   $main.appendChild(impactCard);
+
+  /* ========= Teacher materials (ملفات ومواد الصف) ========= */
+  const matCard = el("div",{class:"card",style:"background:linear-gradient(135deg,#FFF7ED,#FED7AA);border:2px solid var(--guided);direction:rtl"});
+  matCard.appendChild(el("h3",{style:"text-align:right;margin:0 0 6px;font-size:20px",text:"📎 ملفات ومواد الصف · Class Materials"}));
+  matCard.appendChild(el("p",{style:"margin:0 0 14px;color:#334155;font-size:14px;text-align:right",text:"ارفعي هنا الواجبات والملفات والعروض لتصل الطالبات في صفحاتهن الرئيسية."}));
+
+  /* Upload row */
+  const uploadWrap = el("div",{style:"background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;border:1px dashed var(--guided)"});
+  const titleIn = el("input",{type:"text",placeholder:"اسم الملف (اختياري — مثال: واجب الوحدة الأولى)",style:"width:100%;padding:10px 14px;border:2px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:8px;direction:rtl"});
+  const descIn = el("input",{type:"text",placeholder:"وصف قصير (اختياري)",style:"width:100%;padding:10px 14px;border:2px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:8px;direction:rtl"});
+  const fileIn = el("input",{type:"file",accept:"image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip",style:"width:100%;padding:10px 14px;border:2px solid var(--line);border-radius:10px;font-size:13px;margin-bottom:10px;background:var(--muted)"});
+  uploadWrap.appendChild(titleIn);
+  uploadWrap.appendChild(descIn);
+  uploadWrap.appendChild(fileIn);
+  const uploadStatus = el("div",{style:"font-size:13px;color:#64748B;margin-bottom:8px"});
+  uploadWrap.appendChild(uploadStatus);
+  uploadWrap.appendChild(el("button",{class:"btn btn-guided",onclick:function(){
+    const file = fileIn.files && fileIn.files[0];
+    if(!file){ uploadStatus.textContent = "⚠ اختاري ملفاً أولاً"; uploadStatus.style.color = "var(--warn)"; return; }
+    uploadStatus.textContent = "جاري الرفع...";
+    uploadStatus.style.color = "#64748B";
+    addTeacherMaterial(file, titleIn.value.trim(), descIn.value.trim())
+      .then(()=>{ showTeacherDashboard(); })
+      .catch(err=>{
+        uploadStatus.textContent = "⚠ " + err.message;
+        uploadStatus.style.color = "var(--warn)";
+      });
+  },text:"⬆ ارفعي الملف"}));
+  matCard.appendChild(uploadWrap);
+
+  /* List of uploaded materials */
+  const materials = getTeacherMaterials();
+  if(materials.length){
+    const matList = el("div",{style:"display:grid;gap:10px"});
+    materials.slice().reverse().forEach(m=>{
+      const date = new Date(m.uploadedAt).toLocaleDateString("ar-SA");
+      const item = el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center"});
+      item.appendChild(el("div",{style:"font-size:36px;flex-shrink:0;line-height:1",text:fileEmoji(m.type)}));
+      const info = el("div",{style:"flex:1;min-width:0"});
+      info.appendChild(el("div",{style:"font-weight:800;font-size:15px;color:var(--ink);text-align:right;word-break:break-word",text:m.title}));
+      if(m.description){
+        info.appendChild(el("div",{style:"font-size:13px;color:#64748B;text-align:right;margin-top:2px",text:m.description}));
+      }
+      info.appendChild(el("div",{style:"font-size:11px;color:#94A3B8;margin-top:4px;direction:ltr;text-align:right",text:date+" · "+formatFileSize(m.size)+" · "+m.filename}));
+      item.appendChild(info);
+      const actions = el("div",{style:"display:flex;flex-direction:column;gap:4px;flex-shrink:0"});
+      actions.appendChild(el("a",{href:m.dataUri,download:m.filename,class:"btn btn-ghost",style:"padding:6px 12px;font-size:12px;text-decoration:none",text:"⬇ تنزيل"}));
+      actions.appendChild(el("button",{class:"btn btn-ghost",style:"padding:6px 12px;font-size:12px;color:var(--warn)",onclick:function(){
+        if(confirm("حذف «"+m.title+"»؟")){
+          removeTeacherMaterial(m.id);
+          showTeacherDashboard();
+        }
+      },text:"🗑 حذف"}));
+      item.appendChild(actions);
+      matList.appendChild(item);
+    });
+    matCard.appendChild(matList);
+  } else {
+    matCard.appendChild(el("p",{style:"color:#78350F;text-align:center;padding:14px;background:#FEF3C7;border-radius:10px;font-weight:600",text:"لا توجد ملفات مرفوعة بعد. ارفعي أول ملف من الأعلى."}));
+  }
+  $main.appendChild(matCard);
 
   /* Reinforcement board — shows all badges students can earn (preview for teacher) */
   const previewCard = el("div",{style:"background:#F5F3FF;border:1px dashed var(--skills);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:var(--skills);font-weight:600"},[
