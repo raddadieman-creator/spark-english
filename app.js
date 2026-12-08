@@ -6547,24 +6547,29 @@ function showLogin(){
 
   wrap.appendChild(optionsWrap);
 
-  /* Platform overview — what's inside, shown on the welcome page itself */
-  const overview = el("section",{class:"welcome-overview",dir:"rtl","aria-label":"محتويات المنصة"});
-  overview.appendChild(el("h3",{class:"wo-heading",text:"ماذا داخل المنصة · Platform contents"}));
+  /* Platform overview — branded product-style names, mobile-first */
+  const overview = el("section",{class:"welcome-overview","aria-label":"Features"});
+  const ovHead = el("div",{class:"wo-head"});
+  ovHead.appendChild(el("div",{class:"wo-eyebrow",text:"FEATURES"}));
+  ovHead.appendChild(el("h3",{class:"wo-heading",text:"Explore"}));
+  overview.appendChild(ovHead);
   const overviewGrid = el("div",{class:"wo-grid"});
 
   const features = [
-    { icon:"🎯", title:"المهارات الأربع", en:"Four Skills", desc:"الاستماع · القراءة · الكتابة · التحدث في كل وحدة من الوحدات الثماني.", color:"skills" },
-    { icon:"🧭", title:"تقوية الطالبات", en:"Reinforcement", desc:"دعم موجّه للطالبات المحتاجات تقوية — تشخيص سريع، تمارين مفردات، وأشكال أفعال.", color:"guided" },
-    { icon:"🏆", title:"الطالبات المتفوقات", en:"Advanced Learners", desc:"تحديات إضافية ومهام إثرائية للطالبات المتفوقات، ومحتوى فوق مستوى الصف.", color:"core" },
-    { icon:"⭐", title:"قسم النجوم", en:"Stars Class", desc:"تصميم خاص للطالبات ذوات الاحتياج البصري — نقرة واحدة تقرأ، وأصوات تفاعلية.", color:"access" },
-    { icon:"📊", title:"قياس الأثر", en:"Impact Measurement", desc:"اختبار قبلي لتحديد المستوى واختبار بعدي لقياس التقدّم، مع تقارير للمعلمة.", color:"core" },
-    { icon:"🌐", title:"روابط خارجية", en:"External Resources", desc:"مصادر موثّقة من British Council وCambridge وBBC لتعزيز التعلّم.", color:"skills" }
+    { icon:"🎯", en:"Quartet",  ar:"الرباعية", desc:"Listening · Reading · Writing · Speaking.", color:"skills" },
+    { icon:"🧭", en:"Boost",    ar:"دعم",      desc:"Targeted catch-up with diagnostic and guided practice.", color:"guided" },
+    { icon:"🏆", en:"Elite",    ar:"نخبة",     desc:"Enrichment challenges beyond the grade level.", color:"core" },
+    { icon:"⭐", en:"Stars",    ar:"نجوم",     desc:"Built for low-vision learners — tap to hear.", color:"access" },
+    { icon:"📊", en:"Pulse",    ar:"نبض",      desc:"Placement and progress checks with teacher reports.", color:"core" },
+    { icon:"🌐", en:"Beyond",   ar:"آفاق",     desc:"British Council · Cambridge · BBC · Oxford.", color:"skills" }
   ];
   features.forEach(f=>{
     const card = el("div",{class:"wo-card wo-"+f.color});
     card.appendChild(el("div",{class:"wo-icon","aria-hidden":"true",text:f.icon}));
-    card.appendChild(el("div",{class:"wo-title",text:f.title}));
-    card.appendChild(el("div",{class:"wo-en",text:f.en}));
+    const titles = el("div",{class:"wo-titles"});
+    titles.appendChild(el("div",{class:"wo-en",text:f.en}));
+    titles.appendChild(el("div",{class:"wo-ar",dir:"rtl",lang:"ar",text:f.ar}));
+    card.appendChild(titles);
     card.appendChild(el("div",{class:"wo-desc",text:f.desc}));
     overviewGrid.appendChild(card);
   });

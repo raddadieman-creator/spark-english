@@ -1851,61 +1851,81 @@ body.large .hero h2{font-size:38px}
   margin-bottom:6px;
 }
 
-/* ============ Welcome page — Platform overview grid ============ */
+/* ============ Welcome page — Features grid (product-style, mobile-first) ============ */
 .welcome-overview{
-  margin:24px 0 20px;
-  padding:20px;
-  background:linear-gradient(135deg, #F8FAFC, #EFF6FF);
-  border-radius:20px;
-  border:1px solid var(--line);
+  margin:28px 0 20px;
+  padding:0;
 }
-.wo-heading{
-  margin:0 0 16px; font-size:19px; font-weight:900;
-  color:#1E1B4B; text-align:center;
-  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
-}
-.wo-grid{
-  display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;
-}
-@media(max-width:800px){.wo-grid{grid-template-columns:repeat(2, 1fr)}}
-@media(max-width:480px){.wo-grid{grid-template-columns:1fr}}
-.wo-card{
-  background:#fff; border:2px solid transparent;
-  border-radius:14px; padding:14px 16px;
-  box-shadow:0 2px 10px rgba(23,36,60,.05);
-  transition:all .18s;
-  display:flex; flex-direction:column; gap:4px;
-  min-height:150px;
-}
-.wo-card:hover{
-  transform:translateY(-3px);
-  box-shadow:0 8px 24px rgba(23,36,60,.12);
-}
-.wo-icon{font-size:30px; line-height:1}
-.wo-title{
-  font-weight:900; font-size:16px; color:var(--ink);
-  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
-  margin-top:2px;
-}
-.wo-en{
-  font-size:11px; font-weight:700;
-  letter-spacing:1.5px; color:#64748B;
-  text-transform:uppercase; direction:ltr; text-align:start;
+.wo-head{text-align:center; margin-bottom:18px}
+.wo-eyebrow{
+  font-size:11px; font-weight:800; letter-spacing:3px;
+  color:#94A3B8; text-transform:uppercase;
   font-family:"DM Sans","Inter",sans-serif;
   margin-bottom:4px;
 }
+.wo-heading{
+  margin:0; font-size:32px; font-weight:900; letter-spacing:-0.03em;
+  color:#0F172A;
+  font-family:"DM Sans","Inter",sans-serif;
+}
+.wo-grid{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;
+}
+@media(max-width:800px){.wo-grid{grid-template-columns:repeat(2, 1fr)}}
+.wo-card{
+  position:relative; overflow:hidden;
+  background:#fff; border:1.5px solid var(--line);
+  border-radius:16px; padding:18px 16px 14px;
+  transition:all .2s;
+  display:flex; flex-direction:column; gap:6px;
+  cursor:default;
+  min-height:140px;
+}
+.wo-card::before{
+  content:""; position:absolute; top:0; left:0; right:0; height:3px;
+  background:currentColor; opacity:.9;
+}
+.wo-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 10px 24px rgba(23,36,60,.1);
+  border-color:currentColor;
+}
+.wo-icon{font-size:28px; line-height:1; margin-bottom:2px}
+.wo-titles{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.wo-en{
+  font-weight:900; font-size:19px; letter-spacing:-0.02em;
+  color:currentColor;
+  font-family:"DM Sans","Inter",sans-serif;
+  line-height:1;
+}
+.wo-ar{
+  font-size:13px; font-weight:700; color:#64748B;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
+  line-height:1;
+}
 .wo-desc{
   font-size:13px; color:#475569; line-height:1.55;
-  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
+  font-family:"Inter","IBM Plex Sans Arabic",sans-serif;
+  margin-top:auto;
 }
-.wo-core{border-color:rgba(29,78,216,.25)}
-.wo-core .wo-title{color:var(--core)}
-.wo-skills{border-color:rgba(109,40,217,.25)}
-.wo-skills .wo-title{color:var(--skills)}
-.wo-guided{border-color:rgba(154,52,18,.25)}
-.wo-guided .wo-title{color:var(--guided)}
-.wo-access{border-color:rgba(236,72,153,.3)}
-.wo-access .wo-title{color:#BE185D}
+.wo-core{color:#1D4ED8}
+.wo-skills{color:#6D28D9}
+.wo-guided{color:#9A3412}
+.wo-access{color:#BE185D}
+
+/* Mobile — tighter but still readable */
+@media(max-width:600px){
+  .wo-heading{font-size:26px}
+  .wo-card{padding:14px 14px 12px; min-height:120px}
+  .wo-en{font-size:17px}
+  .wo-ar{font-size:12px}
+  .wo-desc{font-size:12.5px}
+  .wo-icon{font-size:24px}
+}
+@media(max-width:400px){
+  .wo-grid{grid-template-columns:repeat(2, 1fr); gap:8px}
+  .wo-card{padding:12px}
+}
 
 /* ============ External resources ============ */
 .external-resources{
