@@ -6442,7 +6442,7 @@ function showLogin(){
   /* Launch particle title animation after DOM paint */
   setTimeout(()=>animateSparkTitle(), 60);
 
-  const optionsTitle = el("h3",{class:"auth-section-title",style:"margin-top:8px",text:"Choose how to enter"});
+  const optionsTitle = el("h3",{class:"auth-section-title",style:"margin-top:8px",text:"من أنتِ؟ · Who are you?"});
   wrap.appendChild(optionsTitle);
 
   /* Three decorated option cards — ENGLISH */
