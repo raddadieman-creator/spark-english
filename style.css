@@ -76,12 +76,12 @@ h1[dir="rtl"], h2[dir="rtl"], h3[dir="rtl"],
 
 /* ---------- Header ---------- */
 header{
-  background:rgba(255,255,255,.85);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  border-bottom:1px solid rgba(226,232,240,.6);
+  /* Deep navy anchor — the single dark surface that gives the whole site weight */
+  background:linear-gradient(135deg, #0F172A 0%, #1E1B4B 50%, #312E81 100%);
+  border-bottom:3px solid rgba(124,58,237,.4);
   padding:14px 20px;
   position:sticky; top:0; z-index:10;
+  box-shadow:0 4px 20px rgba(15,23,42,.25);
 }
 .header-inner{
   max-width:1200px; margin:0 auto;
@@ -94,7 +94,7 @@ header{
   font-family:inherit; display:block;
   transition:background .15s, transform .15s;
 }
-.brand-btn:hover{background:var(--muted); transform:translateY(-1px)}
+.brand-btn:hover{background:rgba(255,255,255,.08); transform:translateY(-1px)}
 .brand-btn:focus-visible{outline:var(--focus); outline-offset:3px}
 .brand-btn::after{
   content:"🏠"; opacity:0; margin-inline-start:6px;
@@ -105,22 +105,25 @@ header{
 .brand h1{
   font-size:30px; font-weight:900; margin:0; letter-spacing:-0.025em;
   display:flex; align-items:center; gap:10px;
-  color:#1E1B4B;   /* deep indigo instead of flat black — richer presence */
+  color:#F8FAFC;   /* near-white on the dark navy header — high contrast */
   font-family:"DM Sans","Inter",sans-serif;
   line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.2);
 }
 /* Second-color accent — vivid magenta→crimson, deeper than before */
 .brand h1 .brand-accent{
   position:relative;
-  background:linear-gradient(135deg, #7C3AED 0%, #DB2777 45%, #E11D48 100%);
+  /* Bright accent against dark header — hot pink to coral so it pops */
+  background:linear-gradient(135deg, #F472B6 0%, #FB7185 45%, #FBBF24 100%);
   -webkit-background-clip:text; background-clip:text;
   -webkit-text-fill-color:transparent;
   margin-inline-start:4px;
 }
 .brand h1 .brand-accent::after{
   content:""; position:absolute; left:0; right:0; bottom:-4px; height:3px;
-  background:linear-gradient(90deg, #7C3AED, #DB2777, #E11D48);
+  background:linear-gradient(90deg, #F472B6, #FB7185, #FBBF24);
   border-radius:2px;
+  box-shadow:0 1px 4px rgba(236,72,153,.5);
 }
 .brand .logo{
   width:46px; height:46px; border-radius:12px;
@@ -140,20 +143,27 @@ header{
 }
 .brand-btn:hover .brand .logo{transform:rotate(0deg) scale(1.05)}
 .brand p{
-  margin:2px 0 0 56px; color:#64748B; font-size:13.5px; font-weight:600;
+  margin:2px 0 0 56px; color:#CBD5E1; font-size:13.5px; font-weight:600;
   letter-spacing:.3px;
 }
 nav.main-nav{display:flex; gap:4px; flex-wrap:wrap}
 nav.main-nav button{
-  background:transparent; border:2px solid transparent;
+  background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.08);
   padding:10px 16px; border-radius:12px; cursor:pointer;
-  color:var(--ink); font-weight:600; font-size:14.5px;
+  color:#E2E8F0; font-weight:600; font-size:14.5px;
   transition:all .18s;
+  backdrop-filter:blur(8px);
 }
-nav.main-nav button:hover{background:var(--muted); transform:translateY(-1px)}
+nav.main-nav button:hover{
+  background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.18);
+  color:#fff;
+  transform:translateY(-1px);
+}
 nav.main-nav button[aria-current="page"]{
-  background:linear-gradient(135deg, var(--ink), #334155);
-  color:#fff; box-shadow:0 3px 10px rgba(23,36,60,.25);
+  background:linear-gradient(135deg, #F472B6, #FB7185);
+  border-color:rgba(255,255,255,.3);
+  color:#fff; box-shadow:0 4px 14px rgba(244,114,182,.5);
 }
 
 #persistent-hero{
