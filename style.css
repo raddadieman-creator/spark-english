@@ -30,14 +30,14 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  /* Modern stack used by language-learning sites (Duolingo-style sans).
-     IBM Plex Sans Arabic → crisp, professional Arabic.
-     Inter → clean, modern Latin body text.
-     DM Sans → used for display sizes. */
-  font-family:"Inter","IBM Plex Sans Arabic","Segoe UI","SF Pro Text",system-ui,-apple-system,sans-serif;
-  font-feature-settings:"cv05","cv08","cv11","ss01";
+  /* Arabic face FIRST so every Arabic character gets correct dots and
+     ligatures even when it sits inside a mixed-direction string.
+     Latin faces follow as fallbacks for Latin-only substrings. */
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",
+              "Inter","SF Pro Text",system-ui,-apple-system,sans-serif;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
   background:var(--bg);
   background-image:
     radial-gradient(circle at 10% 0%, rgba(167,139,250,.08) 0%, transparent 35%),
@@ -50,20 +50,19 @@ body{
   min-height:100vh;
 }
 button, a, input, select, textarea{font-family:inherit}
-/* Any Arabic / RTL text uses a known-good Arabic face so letter shapes,
-   dots and ligatures render correctly on every OS */
+/* Every element inherits from body by default. Explicit rules for RTL /
+   Arabic text and for display headings. */
 [dir="rtl"], [lang="ar"]{
-  font-family:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",system-ui,sans-serif;
-  font-feature-settings:normal;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,sans-serif;
 }
 /* Display-weight headings use DM Sans for Latin — a bit tighter than Inter */
 h1, h2, h3, .page-title, .brand h1{
-  font-family:"DM Sans","Inter","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+  font-family:"DM Sans","IBM Plex Sans Arabic","Noto Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
   letter-spacing:-0.02em;
 }
 h1[dir="rtl"], h2[dir="rtl"], h3[dir="rtl"],
 .page-title[dir="rtl"]{
-  font-family:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",system-ui,sans-serif;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,sans-serif;
   letter-spacing:0;
 }
 :focus-visible{outline:var(--focus); outline-offset:3px; border-radius:8px}
@@ -1851,6 +1850,62 @@ body.large .hero h2{font-size:38px}
   padding:4px 0; font-size:11px; font-weight:700; color:#64748B; text-align:center;
   margin-bottom:6px;
 }
+
+/* ============ Welcome page — Platform overview grid ============ */
+.welcome-overview{
+  margin:24px 0 20px;
+  padding:20px;
+  background:linear-gradient(135deg, #F8FAFC, #EFF6FF);
+  border-radius:20px;
+  border:1px solid var(--line);
+}
+.wo-heading{
+  margin:0 0 16px; font-size:19px; font-weight:900;
+  color:#1E1B4B; text-align:center;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
+}
+.wo-grid{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;
+}
+@media(max-width:800px){.wo-grid{grid-template-columns:repeat(2, 1fr)}}
+@media(max-width:480px){.wo-grid{grid-template-columns:1fr}}
+.wo-card{
+  background:#fff; border:2px solid transparent;
+  border-radius:14px; padding:14px 16px;
+  box-shadow:0 2px 10px rgba(23,36,60,.05);
+  transition:all .18s;
+  display:flex; flex-direction:column; gap:4px;
+  min-height:150px;
+}
+.wo-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 8px 24px rgba(23,36,60,.12);
+}
+.wo-icon{font-size:30px; line-height:1}
+.wo-title{
+  font-weight:900; font-size:16px; color:var(--ink);
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
+  margin-top:2px;
+}
+.wo-en{
+  font-size:11px; font-weight:700;
+  letter-spacing:1.5px; color:#64748B;
+  text-transform:uppercase; direction:ltr; text-align:start;
+  font-family:"DM Sans","Inter",sans-serif;
+  margin-bottom:4px;
+}
+.wo-desc{
+  font-size:13px; color:#475569; line-height:1.55;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",sans-serif;
+}
+.wo-core{border-color:rgba(29,78,216,.25)}
+.wo-core .wo-title{color:var(--core)}
+.wo-skills{border-color:rgba(109,40,217,.25)}
+.wo-skills .wo-title{color:var(--skills)}
+.wo-guided{border-color:rgba(154,52,18,.25)}
+.wo-guided .wo-title{color:var(--guided)}
+.wo-access{border-color:rgba(236,72,153,.3)}
+.wo-access .wo-title{color:#BE185D}
 
 /* ============ External resources ============ */
 .external-resources{
