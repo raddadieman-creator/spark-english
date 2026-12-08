@@ -6750,17 +6750,38 @@ function showLogin(){
         });
       }
 
-      /* Initial rollout: password-free student login. Teacher can enable per-student passwords later. */
-      form.appendChild(el("div",{class:"auth-hint",style:"margin:6px 0 14px;background:var(--mint-soft);padding:10px 14px;border-radius:10px;color:#065F46;font-weight:600",text:"✨ Quick entry — just pick your name and go!"}));
+      /* "Can't find your name?" — allow free-form self-entry */
+      const typeToggle = el("details",{style:"margin:10px 0;border:1px dashed var(--line);border-radius:10px;padding:0;overflow:hidden;background:var(--muted)"});
+      const typeSummary = el("summary",{style:"cursor:pointer;padding:10px 14px;font-weight:700;font-size:13.5px;color:#475569;direction:rtl;list-style:none"});
+      typeSummary.innerHTML = '<span>⌨ لم تجدي اسمك؟ اكتبيه هنا · Type your name</span>';
+      typeToggle.appendChild(typeSummary);
+      const typeWrap = el("div",{style:"padding:12px 14px;background:#fff"});
+      const typeIn = el("input",{type:"text",placeholder:"اكتبي اسمك الكامل · Type your full name",style:"width:100%;padding:10px 14px;border:2px solid var(--line);border-radius:10px;font-size:15px;direction:rtl"});
+      typeWrap.appendChild(typeIn);
+      typeToggle.appendChild(typeWrap);
+      form.appendChild(typeToggle);
 
-      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center",text:"Start · ابدأ"}));
+      /* Initial rollout: password-free student login. Teacher can enable per-student passwords later. */
+      form.appendChild(el("div",{class:"auth-hint",style:"margin:6px 0 14px;background:var(--mint-soft);padding:10px 14px;border-radius:10px;color:#065F46;font-weight:600",text:"✨ ادخلي فوراً — فقط اختاري اسمك أو اكتبيه"}));
+
+      form.appendChild(el("button",{class:"btn btn-core",type:"submit",style:"width:100%;justify-content:center;font-size:17px;padding:14px",text:"Start · ابدأ"}));
     }
 
     form.addEventListener("submit", e=>{
       e.preventDefault();
-      const name = form.querySelector("#login-name") ? form.querySelector("#login-name").value : "";
+      let name = form.querySelector("#login-name") ? form.querySelector("#login-name").value : "";
+      /* Fall back to the free-form 'Type your name' input when the dropdown is empty */
+      if(!name){
+        const typedEl = form.querySelector('input[type="text"]');
+        if(typedEl && typedEl.value.trim()) name = typedEl.value.trim();
+      }
       errDiv.innerHTML = "";
-      if(!name){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please select your name from the list."})); return; }
+      if(!name){ errDiv.appendChild(el("div",{class:"auth-error",text:"اختاري اسمك من القائمة أو اكتبيه في الحقل الأسفل."})); return; }
+      /* Add the student to the roster if they typed a new name */
+      const existing = AUTH.listStudents().find(s=>s.name === name);
+      if(!existing){
+        try{ AUTH.addStudent(name, {accessibilityBundle:false}); }catch(e){}
+      }
       AUTH.setSession("student", name);
       setCurrentStudent(name);
       recordLoginForStreak(name);
