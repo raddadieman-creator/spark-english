@@ -105,32 +105,38 @@ header{
 .brand h1{
   font-size:30px; font-weight:900; margin:0; letter-spacing:-0.025em;
   display:flex; align-items:center; gap:10px;
-  color:#0F172A;
+  color:#1E1B4B;   /* deep indigo instead of flat black — richer presence */
   font-family:"DM Sans","Inter",sans-serif;
   line-height:1;
 }
-/* 'English' in bright accent — Duolingo-style word split with a thick underline */
+/* Second-color accent — vivid magenta→crimson, deeper than before */
 .brand h1 .brand-accent{
   position:relative;
-  background:linear-gradient(135deg, #EC4899 0%, #F43F5E 50%, #F59E0B 100%);
+  background:linear-gradient(135deg, #7C3AED 0%, #DB2777 45%, #E11D48 100%);
   -webkit-background-clip:text; background-clip:text;
   -webkit-text-fill-color:transparent;
   margin-inline-start:4px;
 }
 .brand h1 .brand-accent::after{
   content:""; position:absolute; left:0; right:0; bottom:-4px; height:3px;
-  background:linear-gradient(90deg, #EC4899, #F59E0B);
+  background:linear-gradient(90deg, #7C3AED, #DB2777, #E11D48);
   border-radius:2px;
 }
 .brand .logo{
   width:46px; height:46px; border-radius:12px;
-  background:linear-gradient(135deg,#F43F5E 0%, #EC4899 40%, #F59E0B 100%);
+  /* Richer two-direction gradient — royal purple → magenta → crimson */
+  background:linear-gradient(135deg,#5B21B6 0%, #9333EA 30%, #DB2777 65%, #BE123C 100%);
   display:inline-flex; align-items:center; justify-content:center;
   color:#fff; font-weight:900; font-size:24px;
-  box-shadow:0 6px 18px rgba(236,72,153,.45), inset 0 -3px 0 rgba(0,0,0,.1);
+  box-shadow:
+    0 8px 20px rgba(91,33,182,.4),
+    0 2px 6px rgba(190,18,60,.3),
+    inset 0 -3px 0 rgba(0,0,0,.2),
+    inset 0 2px 0 rgba(255,255,255,.2);
   -webkit-text-fill-color:#fff;
   font-family:"DM Sans","Inter",sans-serif;
   transform:rotate(-4deg);
+  text-shadow:0 2px 4px rgba(0,0,0,.2);
 }
 .brand-btn:hover .brand .logo{transform:rotate(0deg) scale(1.05)}
 .brand p{
