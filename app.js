@@ -3085,31 +3085,33 @@ function playCueSound(kind){
   }catch(e){}
 }
 
-/* Mount click-to-read only for Stars Class students */
+/* Mount click-to-read and focus-to-announce only for Stars Class students */
 let _starsClickHandler = null;
+let _starsFocusHandler = null;
 function mountStarsClickReader(){
-  /* Remove any previous delegate to avoid stacking */
+  /* Remove any previous delegates to avoid stacking */
   if(_starsClickHandler){
     document.removeEventListener("click", _starsClickHandler, true);
     _starsClickHandler = null;
   }
+  if(_starsFocusHandler){
+    document.removeEventListener("focusin", _starsFocusHandler, true);
+    _starsFocusHandler = null;
+  }
   if(!isStarsStudent()) return;
+
+  /* NON-interactive text: tap to READ. Interactive controls are left alone
+     so the student's tap activates them normally — the browser's click
+     dispatch is not touched. */
   _starsClickHandler = function(ev){
     const t = ev.target;
     if(!t || t.nodeType !== 1) return;
-    /* Do NOT intercept actual interactive controls — they need their own handlers to run */
-    const interactive = t.closest && t.closest("button, a, input, textarea, select, [role=button], [role=radio], [role=tab], [role=menuitem], label");
-    if(interactive){
-      /* Play a tiny tap cue but let the click proceed normally.
-         For buttons that already produce speech (name buttons, Play), the tap cue layers nicely. */
-      playCueSound("tap");
-      /* Speak the control's label too so the student knows what they tapped */
-      setTimeout(()=>speakElementText(interactive), 60);
-      return;
-    }
-    /* Non-interactive: read the tapped text node's parent */
+    /* If the tap landed inside any interactive control, do nothing here —
+       let the control's own handler run. (The control announces itself
+       on focus; see below.) */
+    if(t.closest && t.closest("button, a, input, textarea, select, [role=button], [role=radio], [role=tab], [role=menuitem], label, .option, details, summary")) return;
+    /* Non-interactive: speak the tapped text */
     let elt = t;
-    /* Walk up until we hit something with meaningful text */
     while(elt && elt !== document.body){
       const txt = (elt.innerText || elt.textContent || "").trim();
       if(txt && txt.length >= 2){
@@ -3121,6 +3123,50 @@ function mountStarsClickReader(){
     }
   };
   document.addEventListener("click", _starsClickHandler, true);
+
+  /* Focus-to-announce: when the student Tabs into a control, read its
+     label aloud. Keyboard users get a full audio tour of the page. */
+  _starsFocusHandler = function(ev){
+    const t = ev.target;
+    if(!t || t.nodeType !== 1) return;
+    const label = (t.getAttribute && (t.getAttribute("aria-label") || t.getAttribute("title")))
+                || (t.innerText || t.textContent || "").trim();
+    if(!label || label.length < 2) return;
+    /* Brief cue then the label so the student knows an element was focused */
+    speakElementText(t);
+  };
+  document.addEventListener("focusin", _starsFocusHandler, true);
+}
+
+/* Auto-narrate a question and its options for Stars students.
+   Sequential: speak the question, then option A, B, C, D with short gaps.
+   Called whenever a quiz question is rendered (Core quizzes, Impact tests). */
+function autoNarrateQuestion(questionText, options){
+  if(!isStarsStudent()) return;
+  if(!("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  const voices = window.speechSynthesis.getVoices() || [];
+  const hasAr = /[؀-ۿ]/.test(questionText);
+  const voice = voices.find(v=>v.lang.toLowerCase().startsWith(hasAr?"ar":"en")) || voices[0];
+  const queue = [];
+  queue.push({text:"Question. " + questionText, lang:hasAr?"ar-SA":"en-US"});
+  options.forEach((opt, i)=>{
+    const letter = String.fromCharCode(65 + i);
+    queue.push({text:"Option " + letter + ". " + opt, lang:"en-US"});
+  });
+  const speakNext = ()=>{
+    if(!queue.length) return;
+    const seg = queue.shift();
+    const u = new SpeechSynthesisUtterance(seg.text);
+    u.lang = seg.lang;
+    u.rate = 0.88; u.volume = 1;
+    const v = voices.find(x=>x.lang.toLowerCase().startsWith(seg.lang.startsWith("ar")?"ar":"en"));
+    if(v) u.voice = v;
+    u.onend = speakNext;
+    u.onerror = speakNext;
+    try{ window.speechSynthesis.speak(u); }catch(e){ speakNext(); }
+  };
+  speakNext();
 }
 
 /* Discreet floating indicator so Stars students know click-to-read is on */
@@ -3138,7 +3184,7 @@ function mountStarsReaderBar(){
     "role":"status",
     "aria-label":"وضع القراءة باللمس مفعّل"
   });
-  chip.innerHTML = '<span aria-hidden="true">⭐</span> اضغط على أي شيء لسماعه';
+  chip.innerHTML = '<span aria-hidden="true">⭐</span> نقرة على النص = قراءة، نقرة على الزر = تفعيل';
   const main = document.getElementById("main");
   if(main) main.insertBefore(chip, main.firstChild);
   mountStarsClickReader();
@@ -5716,6 +5762,7 @@ function showImpactTest(kind){
       const selected = state.answers[q.id] === i;
       const optBtn = el("button",{
         class:"option" + (selected ? " selected" : ""),
+        "aria-label":"Option " + String.fromCharCode(65+i) + ". " + opt,
         onclick:()=>{
           /* Cue tone: correct vs wrong (placement/progress tests still give feedback) */
           playCueSound(i === q.correct ? "correct" : "wrong");
@@ -5726,6 +5773,8 @@ function showImpactTest(kind){
       });
       questionWrap.appendChild(optBtn);
     });
+    /* Auto-narrate for Stars students: question → A → B → C → D with gaps */
+    autoNarrateQuestion(q.q, q.options);
 
     navRow.innerHTML = "";
     const backBtn = el("button",{
