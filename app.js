@@ -3124,18 +3124,6 @@ function mountStarsClickReader(){
   };
   document.addEventListener("click", _starsClickHandler, true);
 
-  /* Focus-to-announce: when the student Tabs into a control, read its
-     label aloud. Keyboard users get a full audio tour of the page. */
-  _starsFocusHandler = function(ev){
-    const t = ev.target;
-    if(!t || t.nodeType !== 1) return;
-    const label = (t.getAttribute && (t.getAttribute("aria-label") || t.getAttribute("title")))
-                || (t.innerText || t.textContent || "").trim();
-    if(!label || label.length < 2) return;
-    /* Brief cue then the label so the student knows an element was focused */
-    speakElementText(t);
-  };
-  document.addEventListener("focusin", _starsFocusHandler, true);
 }
 
 /* Auto-narrate a question and its options for Stars students.
@@ -5312,16 +5300,6 @@ function setActiveNav(view){
   document.querySelectorAll("nav.main-nav button").forEach(b=>{
     b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false");
   });
-  /* For Stars Class students, speak the section name on navigation */
-  if(isStarsStudent()){
-    const labels = {
-      home: "الصفحة الرئيسية",
-      units: "رحلة النجوم، الوحدات الثماني",
-      progress: "تقدّمك",
-      accessibility: "إعدادات الوصول"
-    };
-    if(labels[view]) announceSection(labels[view]);
-  }
 }
 document.querySelectorAll("nav.main-nav button").forEach(b=>{
   b.addEventListener("click",()=>{
@@ -5764,7 +5742,7 @@ function showImpactTest(kind){
         class:"option" + (selected ? " selected" : ""),
         "aria-label":"Option " + String.fromCharCode(65+i) + ". " + opt,
         onclick:()=>{
-          /* Cue tone: correct vs wrong (placement/progress tests still give feedback) */
+          /* Cue tone: correct vs wrong */
           playCueSound(i === q.correct ? "correct" : "wrong");
           state.answers[q.id] = i;
           renderQuestion();
@@ -5773,8 +5751,6 @@ function showImpactTest(kind){
       });
       questionWrap.appendChild(optBtn);
     });
-    /* Auto-narrate for Stars students: question → A → B → C → D with gaps */
-    autoNarrateQuestion(q.q, q.options);
 
     navRow.innerHTML = "";
     const backBtn = el("button",{
