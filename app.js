@@ -6424,17 +6424,44 @@ function showLogin(){
   /* Compact hero — smaller so login is visible without scrolling */
   wrap.appendChild(hero);
 
-  /* Teacher identity banner — gold logo + school + principal */
-  const identity = el("div",{class:"teacher-identity",dir:"rtl","aria-label":"Teacher identity"});
+  /* Teacher identity banner — editorial masthead (MoE | info | gold teacher logo) */
+  const _tEn = typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei";
+  const _tAr = typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي";
+  const _sEn = typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan";
+  const _sAr = typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان";
+  const _pEn = typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali";
+  const _pAr = typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي";
+
+  const identity = el("div",{class:"teacher-identity","aria-label":"Teacher identity"});
   identity.innerHTML = `
-    <div class="ti-logos">
-      <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم" onerror="this.style.display='none'" />
-      <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher" />
-    </div>
-    <div class="ti-info">
-      <div class="ti-row"><span class="ti-label">المعلمة · Teacher</span><span class="ti-value">${typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei"}<br>${typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي"}</span></div>
-      <div class="ti-row"><span class="ti-label">المدرسة · School</span><span class="ti-value">${typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan"}<br>${typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان"}</span></div>
-      <div class="ti-row"><span class="ti-label">القائدة · Principal</span><span class="ti-value">${typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali"}<br>${typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي"}</span></div>
+    <div class="ti-inner">
+      <div class="ti-moe-wrap">
+        <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
+        <div class="ti-moe-caption">Kingdom of Saudi Arabia</div>
+      </div>
+      <div class="ti-divider" aria-hidden="true"></div>
+      <div class="ti-info">
+        <div class="ti-eyebrow">English Teacher</div>
+        <h2 class="ti-teacher-en">${_tEn}</h2>
+        <div class="ti-teacher-ar">${_tAr}</div>
+        <div class="ti-meta">
+          <div class="ti-meta-item">
+            <div class="ti-meta-label">School</div>
+            <div class="ti-meta-value-en">${_sEn}</div>
+            <div class="ti-meta-value-ar">${_sAr}</div>
+          </div>
+          <div class="ti-meta-sep" aria-hidden="true"></div>
+          <div class="ti-meta-item">
+            <div class="ti-meta-label">Principal</div>
+            <div class="ti-meta-value-en">${_pEn}</div>
+            <div class="ti-meta-value-ar">${_pAr}</div>
+          </div>
+        </div>
+      </div>
+      <div class="ti-divider" aria-hidden="true"></div>
+      <div class="ti-teacher-wrap">
+        <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
+      </div>
     </div>
   `;
   wrap.appendChild(identity);
@@ -7188,17 +7215,43 @@ function showTeacherDashboard(){
   clearMain();
   setActiveNav("home");
   renderSessionChip();
-  /* Teacher identity banner at the top of her own dashboard */
-  const dashIdentity = el("div",{class:"teacher-identity",dir:"rtl"});
+  /* Teacher identity banner at the top of her own dashboard — editorial masthead */
+  const _dTEn = typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei";
+  const _dTAr = typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي";
+  const _dSEn = typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan";
+  const _dSAr = typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان";
+  const _dPEn = typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali";
+  const _dPAr = typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي";
+  const dashIdentity = el("div",{class:"teacher-identity"});
   dashIdentity.innerHTML = `
-    <div class="ti-logos">
-      <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم" onerror="this.style.display='none'" />
-      <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei" />
-    </div>
-    <div class="ti-info">
-      <div class="ti-row"><span class="ti-label">المعلمة · Teacher</span><span class="ti-value">${typeof PRESEED_TEACHER_NAME_EN !== "undefined" ? PRESEED_TEACHER_NAME_EN : "Hissa Naser Al-Subaei"}<br>${typeof PRESEED_TEACHER_NAME !== "undefined" ? PRESEED_TEACHER_NAME : "حصة ناصر السبيعي"}</span></div>
-      <div class="ti-row"><span class="ti-label">المدرسة · School</span><span class="ti-value">${typeof PRESEED_SCHOOL_EN !== "undefined" ? PRESEED_SCHOOL_EN : "Second Intermediate School, Jazan"}<br>${typeof PRESEED_SCHOOL_AR !== "undefined" ? PRESEED_SCHOOL_AR : "المتوسطة الثانية بجازان"}</span></div>
-      <div class="ti-row"><span class="ti-label">القائدة · Principal</span><span class="ti-value">${typeof PRESEED_PRINCIPAL_EN !== "undefined" ? PRESEED_PRINCIPAL_EN : "Hayah Abdullah Mjali"}<br>${typeof PRESEED_PRINCIPAL_AR !== "undefined" ? PRESEED_PRINCIPAL_AR : "حياة عبدالله المجلي"}</span></div>
+    <div class="ti-inner">
+      <div class="ti-moe-wrap">
+        <img class="ti-logo-moe" src="moe-logo.png" alt="وزارة التعليم · Ministry of Education" onerror="this.style.display='none'" />
+        <div class="ti-moe-caption">Kingdom of Saudi Arabia</div>
+      </div>
+      <div class="ti-divider" aria-hidden="true"></div>
+      <div class="ti-info">
+        <div class="ti-eyebrow">English Teacher</div>
+        <h2 class="ti-teacher-en">${_dTEn}</h2>
+        <div class="ti-teacher-ar">${_dTAr}</div>
+        <div class="ti-meta">
+          <div class="ti-meta-item">
+            <div class="ti-meta-label">School</div>
+            <div class="ti-meta-value-en">${_dSEn}</div>
+            <div class="ti-meta-value-ar">${_dSAr}</div>
+          </div>
+          <div class="ti-meta-sep" aria-hidden="true"></div>
+          <div class="ti-meta-item">
+            <div class="ti-meta-label">Principal</div>
+            <div class="ti-meta-value-en">${_dPEn}</div>
+            <div class="ti-meta-value-ar">${_dPAr}</div>
+          </div>
+        </div>
+      </div>
+      <div class="ti-divider" aria-hidden="true"></div>
+      <div class="ti-teacher-wrap">
+        <img class="ti-logo-teacher" src="teacher-logo.png" alt="Hissa Alsubaei — English Teacher logo" />
+      </div>
     </div>
   `;
   $main.appendChild(dashIdentity);

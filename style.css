@@ -1902,53 +1902,186 @@ body.large .hero h2{font-size:38px}
   margin-bottom:6px;
 }
 
-/* ============ Teacher identity banner (gold logo + school + principal) ============ */
+/* ============ Teacher identity banner — editorial masthead style ============ */
 .teacher-identity{
-  margin:20px auto 24px;
-  padding:22px 24px;
+  margin:22px auto 28px;
+  padding:0;
   background:
-    radial-gradient(circle at 30% 20%, rgba(251,191,36,.08) 0%, transparent 50%),
-    linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
-  border:2px solid #FBBF24;
-  border-radius:20px;
-  display:flex; align-items:center; gap:24px;
-  box-shadow:0 8px 24px rgba(251,191,36,.18);
+    linear-gradient(180deg, #FFFFFF 0%, #FDFBF5 100%);
+  border:1px solid #E7DBB8;
+  border-radius:22px;
+  overflow:hidden;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.9) inset,
+    0 20px 48px -18px rgba(146,64,14,.22),
+    0 2px 6px rgba(146,64,14,.06);
+  position:relative;
 }
-.ti-logos{
-  display:flex; align-items:center; gap:16px;
-  flex-shrink:0;
+/* Gold inner frame */
+.teacher-identity::before{
+  content:""; position:absolute; inset:7px;
+  border:1px solid #D4AF37; border-radius:16px;
+  pointer-events:none; opacity:.35;
 }
-.ti-logo-moe, .ti-logo-teacher{
-  height:120px; width:auto; max-width:100px;
-  object-fit:contain;
-  filter:drop-shadow(0 4px 10px rgba(146,64,14,.25));
-}
-.ti-info{flex:1; display:flex; flex-direction:column; gap:10px}
-.ti-row{
-  display:flex; flex-direction:column; gap:2px;
-  padding:8px 0; border-bottom:1px dashed rgba(146,64,14,.2);
-}
-.ti-row:last-child{border-bottom:none}
-.ti-label{
-  font-size:11px; font-weight:800; letter-spacing:1.5px;
-  color:#92400E; text-transform:uppercase;
-  font-family:"Fredoka","Nunito",sans-serif;
-}
-.ti-value{
-  font-size:15px; font-weight:800; color:#78350F;
-  line-height:1.4;
-  font-family:"Fredoka","Nunito","IBM Plex Sans Arabic",sans-serif;
+/* Top accent ribbon */
+.teacher-identity::after{
+  content:""; position:absolute; top:0; left:0; right:0; height:4px;
+  background:linear-gradient(90deg, #0F766E 0%, #14B8A6 25%, #D4AF37 50%, #F59E0B 75%, #92400E 100%);
 }
 
-@media(max-width:600px){
-  .teacher-identity{
-    flex-direction:column; align-items:center;
-    padding:18px 16px; gap:14px;
+.ti-inner{
+  position:relative; z-index:1;
+  display:grid;
+  grid-template-columns:auto 1px 1fr 1px auto;
+  gap:28px;
+  align-items:center;
+  padding:26px 32px;
+}
+
+/* Divider lines between columns */
+.ti-divider{
+  width:1px; height:140px; align-self:center;
+  background:linear-gradient(180deg,
+    transparent 0%,
+    rgba(212,175,55,.5) 20%,
+    #D4AF37 50%,
+    rgba(212,175,55,.5) 80%,
+    transparent 100%);
+  position:relative;
+}
+.ti-divider::before, .ti-divider::after{
+  content:"✦"; position:absolute; left:50%; transform:translateX(-50%);
+  color:#D4AF37; font-size:10px; background:#FDFBF5; padding:0 2px;
+}
+.ti-divider::before{top:-3px}
+.ti-divider::after{bottom:-3px}
+
+/* MoE logo column */
+.ti-moe-wrap{
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  flex-shrink:0;
+}
+.ti-logo-moe{
+  height:92px; width:auto; max-width:140px;
+  object-fit:contain;
+  display:block;
+}
+.ti-moe-caption{
+  font-family:"Playfair Display", serif;
+  font-size:10.5px; font-weight:600;
+  color:#0F766E; letter-spacing:1.8px;
+  text-transform:uppercase;
+  margin-top:2px;
+}
+
+/* Center info column */
+.ti-info{
+  text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  min-width:0;
+}
+.ti-eyebrow{
+  font-family:"Playfair Display", serif;
+  font-size:10px; font-weight:500;
+  color:#92400E; letter-spacing:4px;
+  text-transform:uppercase;
+  margin-bottom:2px;
+  display:flex; align-items:center; gap:10px;
+}
+.ti-eyebrow::before, .ti-eyebrow::after{
+  content:""; display:inline-block;
+  width:24px; height:1px; background:#D4AF37;
+}
+.ti-teacher-en{
+  font-family:"Playfair Display", "Fredoka", serif;
+  font-size:22px; font-weight:700;
+  color:#1C1917; line-height:1.15;
+  letter-spacing:-0.01em;
+  margin:0;
+}
+.ti-teacher-ar{
+  font-family:"Amiri", "IBM Plex Sans Arabic", serif;
+  font-size:19px; font-weight:700;
+  color:#44403C; line-height:1.3;
+  margin:0;
+  direction:rtl;
+}
+.ti-meta{
+  display:flex; align-items:center; gap:10px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid rgba(212,175,55,.3);
+  width:100%;
+  justify-content:center;
+}
+.ti-meta-item{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  flex:1; max-width:220px;
+}
+.ti-meta-label{
+  font-family:"Playfair Display", serif;
+  font-size:9.5px; font-weight:600;
+  color:#A16207; letter-spacing:2px;
+  text-transform:uppercase;
+}
+.ti-meta-value-en{
+  font-family:"Playfair Display", "Fredoka", serif;
+  font-size:13px; font-weight:600; color:#292524;
+  line-height:1.3; font-style:italic;
+}
+.ti-meta-value-ar{
+  font-family:"Amiri", "IBM Plex Sans Arabic", serif;
+  font-size:13px; font-weight:400; color:#57534E;
+  line-height:1.3; direction:rtl;
+}
+.ti-meta-sep{
+  width:1px; height:30px;
+  background:linear-gradient(180deg, transparent, rgba(212,175,55,.5), transparent);
+  flex-shrink:0;
+}
+
+/* Teacher gold logo column */
+.ti-teacher-wrap{
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  flex-shrink:0;
+}
+.ti-logo-teacher{
+  height:120px; width:auto; max-width:120px;
+  object-fit:contain;
+  display:block;
+  filter:drop-shadow(0 6px 14px rgba(146,64,14,.3));
+}
+
+/* Tablet */
+@media(max-width:820px){
+  .ti-inner{
+    grid-template-columns:auto 1fr auto;
+    gap:18px; padding:22px 20px;
   }
-  .ti-logos{gap:12px}
-  .ti-logo-moe, .ti-logo-teacher{height:90px; max-width:80px}
-  .ti-info{width:100%}
-  .ti-value{font-size:14px}
+  .ti-divider{display:none}
+  .ti-logo-moe{height:72px; max-width:100px}
+  .ti-logo-teacher{height:96px; max-width:96px}
+  .ti-teacher-en{font-size:19px}
+  .ti-teacher-ar{font-size:17px}
+}
+
+/* Mobile */
+@media(max-width:560px){
+  .ti-inner{
+    grid-template-columns:1fr;
+    gap:16px; padding:22px 18px;
+    text-align:center;
+  }
+  .ti-moe-wrap, .ti-teacher-wrap{order:unset}
+  .ti-moe-wrap{order:1}
+  .ti-info{order:2}
+  .ti-teacher-wrap{order:3; padding-top:10px; border-top:1px dashed rgba(212,175,55,.4); width:100%}
+  .ti-logo-moe{height:62px; max-width:120px}
+  .ti-logo-teacher{height:92px; max-width:110px}
+  .ti-teacher-en{font-size:20px}
+  .ti-teacher-ar{font-size:17px}
+  .ti-meta{flex-direction:column; gap:12px}
+  .ti-meta-sep{width:30px; height:1px}
 }
 
 /* ============ Welcome page — Features grid (product-style, mobile-first) ============ */
