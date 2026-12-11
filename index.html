@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Amiri:wght@400;700&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.6/dist/umd/supabase.min.js" crossorigin></script>
 <style>:root{
   /* Required palette from spec */
   --bg:#FDF8F0; --card:#FFFFFF; --ink:#17243C; --muted:#EEF2F7;
@@ -5609,6 +5610,220 @@ if (typeof COURSE !== "undefined" && COURSE.units) {
   });
 }
 
+/* ============================================================
+   Spark English — Supabase integration
+   Cloud persistence for progress, submissions, assessments,
+   and teacher file uploads. Falls back to localStorage silently
+   when offline or when a write fails.
+   ============================================================ */
+
+const SB_URL = "https://zntpoplwpnhiuugcsbpu.supabase.co";
+const SB_KEY = "sb_publishable_gLyESkirdRC1Sl6i11tfRQ_KRdai1W-";
+
+/* Supabase JS client is loaded via CDN in index.html as `supabase`. */
+let _sbClient = null;
+function getSb(){
+  if(_sbClient) return _sbClient;
+  if(typeof supabase === "undefined" || !supabase.createClient) return null;
+  try{
+    _sbClient = supabase.createClient(SB_URL, SB_KEY, {
+      auth:{ persistSession:false, autoRefreshToken:false }
+    });
+    return _sbClient;
+  }catch(e){
+    console.warn("[SB] client init failed", e);
+    return null;
+  }
+}
+
+/* Returns the current session's student name/class, or null if the
+   logged-in user is the teacher or no one. */
+function sbIdentity(){
+  try{
+    const sess = AUTH && AUTH.getSession && AUTH.getSession();
+    if(!sess) return null;
+    if(sess.role === "teacher") return { role:"teacher", name:sess.name || "teacher", class:null };
+    if(sess.role === "student"){
+      const students = AUTH.getStudents ? AUTH.getStudents() : [];
+      const rec = students.find(s => s.name === sess.name) || {};
+      return { role:"student", name:sess.name, class: rec.class || rec.className || null };
+    }
+    return { role:"guest", name:"guest", class:null };
+  }catch(e){ return null; }
+}
+
+/* ─────────────── Writes (silent-fail) ─────────────── */
+
+const SB = {
+  enabled(){ return !!getSb(); },
+
+  async saveProgress(studentName, studentClass, unitId, track, state, score){
+    const client = getSb(); if(!client) return;
+    try{
+      const row = {
+        student_name: studentName,
+        student_class: studentClass || null,
+        unit_id: String(unitId),
+        track: track,
+        state: state,
+        score: (score == null ? null : Number(score)),
+        last_action: "progress_update",
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await client
+        .from("student_progress")
+        .upsert(row, { onConflict: "student_name,unit_id,track" });
+      if(error) console.warn("[SB] saveProgress", error.message);
+    }catch(e){ console.warn("[SB] saveProgress exception", e); }
+  },
+
+  async saveSubmission(studentName, studentClass, opts){
+    const client = getSb(); if(!client) return;
+    try{
+      const row = {
+        student_name: studentName,
+        student_class: studentClass || null,
+        unit_id: opts.unitId ? String(opts.unitId) : null,
+        activity_type: opts.activityType,
+        activity_label: opts.activityLabel || null,
+        content: opts.content || null,
+        audio_url: opts.audioUrl || null,
+        score: (opts.score == null ? null : Number(opts.score)),
+        max_score: (opts.maxScore == null ? null : Number(opts.maxScore))
+      };
+      const { error } = await client.from("student_submissions").insert(row);
+      if(error) console.warn("[SB] saveSubmission", error.message);
+    }catch(e){ console.warn("[SB] saveSubmission exception", e); }
+  },
+
+  async saveAssessment(studentName, studentClass, kind, correctCount, totalCount, answers){
+    const client = getSb(); if(!client) return;
+    try{
+      const pct = totalCount > 0 ? Math.round((correctCount / totalCount) * 10000) / 100 : 0;
+      const row = {
+        student_name: studentName,
+        student_class: studentClass || null,
+        kind: kind,  /* 'pre' or 'post' */
+        correct_count: correctCount,
+        total_count: totalCount,
+        score_pct: pct,
+        answers: answers || null
+      };
+      const { error } = await client.from("assessments").insert(row);
+      if(error) console.warn("[SB] saveAssessment", error.message);
+    }catch(e){ console.warn("[SB] saveAssessment exception", e); }
+  },
+
+  /* ─────────────── Reads (teacher dashboard) ─────────────── */
+
+  async listAllProgress(){
+    const client = getSb(); if(!client) return [];
+    try{
+      const { data, error } = await client
+        .from("student_progress")
+        .select("*")
+        .order("updated_at", { ascending:false })
+        .limit(5000);
+      if(error){ console.warn("[SB] listAllProgress", error.message); return []; }
+      return data || [];
+    }catch(e){ return []; }
+  },
+
+  async listAllSubmissions(){
+    const client = getSb(); if(!client) return [];
+    try{
+      const { data, error } = await client
+        .from("student_submissions")
+        .select("*")
+        .order("submitted_at", { ascending:false })
+        .limit(2000);
+      if(error){ console.warn("[SB] listAllSubmissions", error.message); return []; }
+      return data || [];
+    }catch(e){ return []; }
+  },
+
+  async listAllAssessments(){
+    const client = getSb(); if(!client) return [];
+    try{
+      const { data, error } = await client
+        .from("assessments")
+        .select("*")
+        .order("taken_at", { ascending:false })
+        .limit(2000);
+      if(error){ console.warn("[SB] listAllAssessments", error.message); return []; }
+      return data || [];
+    }catch(e){ return []; }
+  },
+
+  /* ─────────────── Teacher files (Supabase Storage) ─────────────── */
+
+  async uploadTeacherFile(file, title, description){
+    const client = getSb();
+    if(!client) throw new Error("Supabase غير متاح — تحقّقي من الاتصال بالإنترنت.");
+    const safeName = file.name
+      .normalize("NFC")
+      .replace(/[^\w.\-]+/g, "_")
+      .replace(/_+/g, "_")
+      .slice(0, 80);
+    const ts = Date.now();
+    const path = `${ts}_${safeName}`;
+    const up = await client.storage.from("teacher-files").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type || "application/octet-stream"
+    });
+    if(up.error) throw new Error("فشل الرفع إلى التخزين: " + up.error.message);
+    const { data: pub } = client.storage.from("teacher-files").getPublicUrl(path);
+    const row = {
+      title: (title || safeName).slice(0, 200),
+      description: (description || "").slice(0, 2000),
+      file_path: path,
+      file_url: pub.publicUrl,
+      mime_type: file.type || null,
+      size_bytes: file.size || null
+    };
+    const ins = await client.from("teacher_files").insert(row).select().single();
+    if(ins.error) throw new Error("رُفع الملف لكن لم يُسجَّل: " + ins.error.message);
+    return ins.data;
+  },
+
+  async listTeacherFiles(){
+    const client = getSb(); if(!client) return [];
+    try{
+      const { data, error } = await client
+        .from("teacher_files")
+        .select("*")
+        .order("uploaded_at", { ascending:false })
+        .limit(500);
+      if(error){ console.warn("[SB] listTeacherFiles", error.message); return []; }
+      return data || [];
+    }catch(e){ return []; }
+  }
+};
+
+/* Fire-and-forget helpers for use in existing code without async plumbing. */
+function sbSaveProgressNow(unitId, track, state, score){
+  try{
+    const who = sbIdentity();
+    if(!who || who.role !== "student") return;
+    SB.saveProgress(who.name, who.class, unitId, track, state, score);
+  }catch(e){}
+}
+function sbSaveSubmissionNow(opts){
+  try{
+    const who = sbIdentity();
+    if(!who || who.role !== "student") return;
+    SB.saveSubmission(who.name, who.class, opts);
+  }catch(e){}
+}
+function sbSaveAssessmentNow(kind, correctCount, totalCount, answers){
+  try{
+    const who = sbIdentity();
+    if(!who || who.role !== "student") return;
+    SB.saveAssessment(who.name, who.class, kind, correctCount, totalCount, answers);
+  }catch(e){}
+}
+
 /* GOALROOM — Application logic */
 (function(){
 "use strict";
@@ -5650,6 +5865,12 @@ function markTrackState(unitId, track, status, extra){
     if(extra) d.units[unitId][track] = Object.assign(d.units[unitId][track], extra);
     d.lastView = { unitId, track };
   });
+  /* Mirror to Supabase so the teacher sees progress from any device. */
+  try{
+    const sbState = status === "completed" ? "completed" : (status === "in-progress" ? "in_progress" : "not_started");
+    const sbScore = extra && typeof extra.score === "number" ? extra.score : null;
+    if(typeof sbSaveProgressNow === "function") sbSaveProgressNow(unitId, track, sbState, sbScore);
+  }catch(e){}
 }
 function getUnitStatus(unitId){
   const d = getProgress();
@@ -6539,17 +6760,22 @@ function showHome(){
 
   /* Teacher materials for students (if any) */
   if(sess.role === "student" || sess.role === "guest"){
-    const mats = getTeacherMaterials();
-    if(mats.length){
+    const renderMatsCard = (mats, hostContainer)=>{
+      if(!mats.length) return null;
       const matsCard = el("details",{class:"continue-card",style:"background:linear-gradient(135deg,#FFF7ED,#FED7AA);border:2px solid var(--guided);margin-bottom:16px;padding:0;overflow:hidden"});
       matsCard.setAttribute("open","");
       const summary = el("summary",{style:"cursor:pointer;padding:16px 20px;font-weight:800;font-size:16px;direction:rtl;display:flex;justify-content:space-between;align-items:center;list-style:none"});
       summary.innerHTML = '<span>📎 ملفات ومواد من معلمتك · Class Materials</span><span style="background:var(--guided);color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700">'+mats.length+'</span>';
       matsCard.appendChild(summary);
       const matsList = el("div",{style:"padding:0 16px 16px;display:grid;gap:8px;direction:rtl"});
-      mats.slice().reverse().forEach(m=>{
+      mats.forEach(m=>{
         const date = new Date(m.uploadedAt).toLocaleDateString("ar-SA");
-        const row = el("a",{href:m.dataUri,download:m.filename,style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);transition:transform .15s"});
+        const href = m.fileUrl || m.dataUri;
+        const rowAttrs = {href:href,style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);transition:transform .15s"};
+        /* Cloud files open in a new tab; local data-URIs download directly. */
+        if(m.fileUrl){ rowAttrs.target = "_blank"; rowAttrs.rel = "noopener"; }
+        else { rowAttrs.download = m.filename; }
+        const row = el("a",rowAttrs);
         row.appendChild(el("div",{style:"font-size:28px;flex-shrink:0",text:fileEmoji(m.type)}));
         const info = el("div",{style:"flex:1;min-width:0"});
         info.appendChild(el("div",{style:"font-weight:700;font-size:14px;text-align:right;word-break:break-word",text:m.title}));
@@ -6558,10 +6784,32 @@ function showHome(){
         }
         info.appendChild(el("div",{style:"font-size:11px;color:#94A3B8;margin-top:2px;direction:ltr;text-align:right",text:date+" · "+formatFileSize(m.size)}));
         row.appendChild(info);
-        row.appendChild(el("span",{style:"color:var(--guided);font-weight:800;font-size:14px",text:"⬇"}));
+        row.appendChild(el("span",{style:"color:var(--guided);font-weight:800;font-size:14px",text:m.fileUrl ? "↗" : "⬇"}));
         matsList.appendChild(row);
       });
       matsCard.appendChild(matsList);
+      return matsCard;
+    };
+
+    /* Paint the local cache immediately for instant response, then refresh from cloud. */
+    const cachedMats = getTeacherMaterials();
+    let currentCard = renderMatsCard(cachedMats);
+    const matsHostMarker = el("div",{"data-mats-host":"1"});
+    $main.appendChild(matsHostMarker);
+    if(currentCard) matsHostMarker.appendChild(currentCard);
+
+    if(typeof fetchTeacherMaterials === "function"){
+      fetchTeacherMaterials().then(fresh=>{
+        /* Only swap if the content actually changed to avoid flicker. */
+        const sigOld = JSON.stringify(cachedMats.map(m=>[m.id,m.uploadedAt]));
+        const sigNew = JSON.stringify(fresh.map(m=>[m.id,m.uploadedAt]));
+        if(sigOld === sigNew) return;
+        matsHostMarker.innerHTML = "";
+        const freshCard = renderMatsCard(fresh);
+        if(freshCard) matsHostMarker.appendChild(freshCard);
+      }).catch(()=>{});
+    }
+    if(false){
       $main.appendChild(matsCard);
     }
   }
@@ -8589,45 +8837,99 @@ function renderExternalResources(){
 
 /* ============ Teacher materials (ملفات ومواد الصف) ============
    Files the teacher uploads for students: assignments, worksheets, slides.
-   Stored as base64 data URIs in localStorage so no server is needed.
-   Per-file cap: 2 MB. Total store: soft-limited by localStorage (~5 MB). */
-const TEACHER_MATERIALS_KEY = "spark-teacher-materials";
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+   Primary: Supabase Storage + teacher_files table (cloud, cross-device).
+   Fallback: localStorage base64 (works only when Supabase is unreachable).
+   Per-file cap raised to 20 MB with Supabase; 2 MB in local fallback. */
+const TEACHER_MATERIALS_KEY = "spark-teacher-materials";      /* local cache */
+const MAX_FILE_BYTES_CLOUD = 20 * 1024 * 1024;   /* 20 MB cloud cap */
+const MAX_FILE_BYTES_LOCAL = 2 * 1024 * 1024;    /* 2 MB localStorage cap */
+
+/* Normalize a Supabase row to the UI's expected shape. */
+function _matFromCloud(row){
+  return {
+    id: "cloud_" + row.id,
+    cloudId: row.id,
+    title: row.title,
+    description: row.description || "",
+    filename: row.file_path.replace(/^\d+_/, ""),
+    type: row.mime_type || "application/octet-stream",
+    size: row.size_bytes || 0,
+    fileUrl: row.file_url,   /* use href instead of base64 dataUri */
+    uploadedAt: row.uploaded_at ? new Date(row.uploaded_at).getTime() : Date.now(),
+    source: "cloud"
+  };
+}
+
+/* Read-through cache: returns a cached list immediately and kicks off a
+   cloud refresh; UI callers that want fresh data should call
+   fetchTeacherMaterials() instead. */
 function getTeacherMaterials(){
   try{ return JSON.parse(localStorage.getItem(TEACHER_MATERIALS_KEY) || "[]"); }catch(e){ return []; }
 }
 function saveTeacherMaterials(list){
-  try{ localStorage.setItem(TEACHER_MATERIALS_KEY, JSON.stringify(list)); }catch(e){
-    alert("لم يُحفظ الملف — تجاوز سعة التخزين. احذف ملفاً قديماً أو قلّص الحجم.");
-  }
+  try{ localStorage.setItem(TEACHER_MATERIALS_KEY, JSON.stringify(list)); }catch(e){}
 }
-function addTeacherMaterial(file, title, description){
-  return new Promise((resolve, reject)=>{
-    if(file.size > MAX_FILE_BYTES){
-      reject(new Error("الحجم أكبر من ٢ ميجابايت. اضغط الملف أو اقسمه."));
-      return;
+
+/* Fetch fresh list from Supabase. Falls back to local cache when offline. */
+async function fetchTeacherMaterials(){
+  if(typeof SB !== "undefined" && SB.enabled()){
+    try{
+      const rows = await SB.listTeacherFiles();
+      const list = rows.map(_matFromCloud);
+      saveTeacherMaterials(list);
+      return list;
+    }catch(e){
+      console.warn("[materials] fetch failed, using cache", e);
     }
+  }
+  return getTeacherMaterials();
+}
+
+/* Upload a new teacher file. Prefers Supabase Storage; falls back to
+   localStorage base64 when Supabase is unreachable. */
+async function addTeacherMaterial(file, title, description){
+  /* Cloud path */
+  if(typeof SB !== "undefined" && SB.enabled()){
+    if(file.size > MAX_FILE_BYTES_CLOUD){
+      throw new Error("الحجم أكبر من ٢٠ ميجابايت. اضغط الملف أو اقسمه.");
+    }
+    const row = await SB.uploadTeacherFile(file, title, description);
+    const mat = _matFromCloud(row);
+    const list = getTeacherMaterials();
+    list.unshift(mat);
+    saveTeacherMaterials(list);
+    return mat;
+  }
+  /* Local-only fallback (no network) */
+  if(file.size > MAX_FILE_BYTES_LOCAL){
+    throw new Error("لا يوجد اتصال بالسحابة، وحد الحفظ المحلي ٢ ميجابايت.");
+  }
+  return new Promise((resolve, reject)=>{
     const reader = new FileReader();
     reader.onload = ()=>{
       const list = getTeacherMaterials();
-      list.push({
+      const mat = {
         id: "mat_" + Date.now(),
         title: title || file.name,
         description: description || "",
         filename: file.name,
         type: file.type || "application/octet-stream",
         size: file.size,
-        dataUri: reader.result,
-        uploadedAt: Date.now()
-      });
+        dataUri: reader.result,   /* local-only */
+        uploadedAt: Date.now(),
+        source: "local"
+      };
+      list.unshift(mat);
       saveTeacherMaterials(list);
-      resolve(list[list.length-1]);
+      resolve(mat);
     };
     reader.onerror = ()=>reject(new Error("تعذّر قراءة الملف."));
     reader.readAsDataURL(file);
   });
 }
+
 function removeTeacherMaterial(id){
+  /* Only removes from local cache — we don't DELETE from Supabase. */
   const list = getTeacherMaterials().filter(m=>m.id !== id);
   saveTeacherMaterials(list);
 }
@@ -8763,6 +9065,8 @@ function showImpactTest(kind){
             takenAt: Date.now()
           };
           saveImpactResult(kind, studentName, result);
+          /* Mirror to Supabase so the teacher sees pre/post from any device. */
+          try{ if(typeof sbSaveAssessmentNow === "function") sbSaveAssessmentNow(kind, correct, total, state.answers); }catch(e){}
           renderResult(score, correct, total);
         },
         text:"Submit · أرسل"
@@ -10354,6 +10658,164 @@ function showTeacherDashboard(){
   ]));
   $main.appendChild(impactCard);
 
+  /* ========= Cloud reports (Supabase) — real student activity ========= */
+  const cloudCard = el("div",{class:"card",style:"background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:2px solid var(--ok);direction:rtl;margin-bottom:16px"});
+  cloudCard.appendChild(el("h3",{style:"text-align:right;margin:0 0 6px;font-size:20px",text:"☁ تقارير الطالبات من السحابة · Cloud Reports"}));
+  cloudCard.appendChild(el("p",{style:"margin:0 0 12px;color:#334155;font-size:14px;text-align:right",text:"كل ما تنجزه طالباتك في أي جهاز يُحفظ هنا تلقائياً: التقدم في الوحدات، نتائج القياس القبلي/البعدي، والواجبات المرسلة."}));
+
+  const cloudTabs = el("div",{class:"tabs",style:"direction:rtl"});
+  const cloudBody = el("div",{"data-cloud-body":"1"});
+  const tabProgress = el("button",{"aria-selected":"true",onclick:()=>_renderCloudTab("progress"),text:"📊 التقدم"});
+  const tabAssess   = el("button",{"aria-selected":"false",onclick:()=>_renderCloudTab("assess"),text:"📈 القياس قبل/بعد"});
+  const tabSubs     = el("button",{"aria-selected":"false",onclick:()=>_renderCloudTab("subs"),text:"📝 الواجبات المرسلة"});
+  cloudTabs.appendChild(tabProgress);
+  cloudTabs.appendChild(tabAssess);
+  cloudTabs.appendChild(tabSubs);
+  cloudCard.appendChild(cloudTabs);
+  cloudCard.appendChild(cloudBody);
+  $main.appendChild(cloudCard);
+
+  let _cloudCache = { progress:null, assess:null, subs:null };
+  function _setTab(name){
+    [tabProgress,tabAssess,tabSubs].forEach(b=>b.setAttribute("aria-selected","false"));
+    if(name === "progress") tabProgress.setAttribute("aria-selected","true");
+    if(name === "assess") tabAssess.setAttribute("aria-selected","true");
+    if(name === "subs") tabSubs.setAttribute("aria-selected","true");
+  }
+  function _renderCloudTab(name){
+    _setTab(name);
+    cloudBody.innerHTML = "";
+    const loading = el("p",{style:"text-align:center;color:#64748B;padding:14px",text:"جاري التحميل من السحابة..."});
+    cloudBody.appendChild(loading);
+    const needsFetch = _cloudCache[name] === null;
+    const fetcher =
+      name === "progress" ? (typeof SB !== "undefined" ? SB.listAllProgress() : Promise.resolve([])) :
+      name === "assess"   ? (typeof SB !== "undefined" ? SB.listAllAssessments() : Promise.resolve([])) :
+                            (typeof SB !== "undefined" ? SB.listAllSubmissions() : Promise.resolve([]));
+    fetcher.then(rows=>{
+      _cloudCache[name] = rows;
+      cloudBody.innerHTML = "";
+      if(!rows || rows.length === 0){
+        cloudBody.appendChild(el("p",{style:"text-align:center;color:#78350F;padding:14px;background:#FEF9C3;border-radius:10px",
+          text: (typeof SB !== "undefined" && SB.enabled())
+            ? "لا توجد بيانات بعد — بمجرد أن تبدأ الطالبات العمل، ستظهر هنا."
+            : "السحابة غير مفعّلة. تحقّقي من الاتصال بالإنترنت."
+        }));
+        return;
+      }
+      if(name === "progress") _renderProgressRows(rows);
+      if(name === "assess")   _renderAssessRows(rows);
+      if(name === "subs")     _renderSubsRows(rows);
+    }).catch(()=>{
+      cloudBody.innerHTML = "";
+      cloudBody.appendChild(el("p",{style:"text-align:center;color:var(--warn);padding:14px",text:"تعذّر جلب البيانات من السحابة."}));
+    });
+  }
+  function _renderProgressRows(rows){
+    const perStudent = {};
+    rows.forEach(r=>{
+      if(!perStudent[r.student_name]) perStudent[r.student_name] = {completed:0, inProgress:0, lastClass:r.student_class, lastAt:r.updated_at};
+      if(r.state === "completed") perStudent[r.student_name].completed++;
+      else if(r.state === "in_progress") perStudent[r.student_name].inProgress++;
+      if(r.updated_at > perStudent[r.student_name].lastAt) perStudent[r.student_name].lastAt = r.updated_at;
+    });
+    const names = Object.keys(perStudent).sort();
+    const summary = el("div",{style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px"});
+    summary.appendChild(el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center"},[
+      el("div",{style:"font-size:28px;font-weight:900;color:var(--ok)",text:String(names.length)}),
+      el("div",{style:"font-size:11px;color:#64748B;letter-spacing:.5px",text:"طالبات نشطات"})
+    ]));
+    summary.appendChild(el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center"},[
+      el("div",{style:"font-size:28px;font-weight:900;color:var(--core)",text:String(rows.filter(r=>r.state==="completed").length)}),
+      el("div",{style:"font-size:11px;color:#64748B;letter-spacing:.5px",text:"مسارات مكتملة"})
+    ]));
+    summary.appendChild(el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center"},[
+      el("div",{style:"font-size:28px;font-weight:900;color:var(--sunshine)",text:String(rows.filter(r=>r.state==="in_progress").length)}),
+      el("div",{style:"font-size:11px;color:#64748B;letter-spacing:.5px",text:"قيد التقدم"})
+    ]));
+    cloudBody.appendChild(summary);
+    const table = el("div",{style:"background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)"});
+    table.appendChild(el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr;padding:10px 12px;background:var(--muted);font-weight:800;font-size:12px;letter-spacing:.5px"},[
+      el("div",{text:"الطالبة"}),
+      el("div",{style:"text-align:center",text:"الفصل"}),
+      el("div",{style:"text-align:center;color:var(--ok)",text:"✓ مكتمل"}),
+      el("div",{style:"text-align:center;color:var(--sunshine)",text:"● قيد العمل"}),
+      el("div",{style:"text-align:center",text:"آخر نشاط"})
+    ]));
+    names.forEach(name=>{
+      const s = perStudent[name];
+      const dt = new Date(s.lastAt).toLocaleDateString("ar-SA");
+      table.appendChild(el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr;padding:10px 12px;border-top:1px solid var(--line);font-size:13.5px;align-items:center"},[
+        el("div",{style:"font-weight:700",text:name}),
+        el("div",{style:"text-align:center;color:#64748B",text:s.lastClass || "—"}),
+        el("div",{style:"text-align:center;font-weight:800;color:var(--ok)",text:String(s.completed)}),
+        el("div",{style:"text-align:center;font-weight:800;color:var(--sunshine)",text:String(s.inProgress)}),
+        el("div",{style:"text-align:center;color:#64748B;font-size:12px",text:dt})
+      ]));
+    });
+    cloudBody.appendChild(table);
+  }
+  function _renderAssessRows(rows){
+    const byStudent = {};
+    rows.forEach(r=>{
+      if(!byStudent[r.student_name]) byStudent[r.student_name] = {pre:null, post:null, cls:r.student_class};
+      if(r.kind === "pre"  && !byStudent[r.student_name].pre)  byStudent[r.student_name].pre  = r;
+      if(r.kind === "post" && !byStudent[r.student_name].post) byStudent[r.student_name].post = r;
+    });
+    const names = Object.keys(byStudent).sort();
+    const table = el("div",{style:"background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)"});
+    table.appendChild(el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:10px 12px;background:var(--muted);font-weight:800;font-size:12px"},[
+      el("div",{text:"الطالبة"}),
+      el("div",{style:"text-align:center",text:"الفصل"}),
+      el("div",{style:"text-align:center;color:var(--core)",text:"القبلي"}),
+      el("div",{style:"text-align:center;color:var(--skills)",text:"البعدي"}),
+      el("div",{style:"text-align:center",text:"الأثر"})
+    ]));
+    names.forEach(name=>{
+      const s = byStudent[name];
+      const pre  = s.pre  ? Math.round(Number(s.pre.score_pct))  : null;
+      const post = s.post ? Math.round(Number(s.post.score_pct)) : null;
+      const delta = (pre != null && post != null) ? (post - pre) : null;
+      const deltaText = delta == null ? "—" : (delta >= 0 ? "+"+delta : String(delta)) + "٪";
+      const deltaColor = delta == null ? "#94A3B8" : (delta >= 0 ? "var(--ok)" : "var(--warn)");
+      table.appendChild(el("div",{style:"display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:10px 12px;border-top:1px solid var(--line);font-size:13.5px;align-items:center"},[
+        el("div",{style:"font-weight:700",text:name}),
+        el("div",{style:"text-align:center;color:#64748B",text:s.cls || "—"}),
+        el("div",{style:"text-align:center;font-weight:800;color:var(--core)",text: pre  == null ? "—" : pre+"٪"}),
+        el("div",{style:"text-align:center;font-weight:800;color:var(--skills)",text: post == null ? "—" : post+"٪"}),
+        el("div",{style:"text-align:center;font-weight:800;color:"+deltaColor,text:deltaText})
+      ]));
+    });
+    cloudBody.appendChild(table);
+  }
+  function _renderSubsRows(rows){
+    const list = el("div",{style:"display:grid;gap:8px"});
+    rows.slice(0, 100).forEach(r=>{
+      const dt = new Date(r.submitted_at).toLocaleString("ar-SA");
+      const item = el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px"});
+      item.appendChild(el("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"},[
+        el("div",{style:"font-weight:800;font-size:14.5px"},[
+          document.createTextNode(r.student_name),
+          el("span",{style:"color:#64748B;font-weight:600;font-size:12px;margin-right:8px",text: r.student_class ? " · " + r.student_class : ""})
+        ]),
+        el("span",{style:"background:var(--core-tint);color:var(--core);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800",text: r.activity_type + (r.activity_label ? " · " + r.activity_label : "")})
+      ]));
+      if(r.content){
+        item.appendChild(el("div",{style:"color:#334155;font-size:13.5px;line-height:1.6;background:var(--muted);padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:120px;overflow:auto",text:r.content}));
+      }
+      item.appendChild(el("div",{style:"color:#94A3B8;font-size:11px;margin-top:6px;direction:ltr;text-align:right",
+        text: dt + (r.score != null ? " · "+r.score+"/"+(r.max_score||"?") : "")
+      }));
+      list.appendChild(item);
+    });
+    cloudBody.appendChild(list);
+    if(rows.length > 100){
+      cloudBody.appendChild(el("p",{style:"text-align:center;color:#64748B;font-size:12px;margin-top:8px",text:"عرض آخر ١٠٠ تسليم من "+rows.length}));
+    }
+  }
+  /* Auto-open the first tab */
+  _renderCloudTab("progress");
+
   /* ========= Teacher materials (ملفات ومواد الصف) ========= */
   const matCard = el("div",{class:"card",style:"background:linear-gradient(135deg,#FFF7ED,#FED7AA);border:2px solid var(--guided);direction:rtl"});
   matCard.appendChild(el("h3",{style:"text-align:right;margin:0 0 6px;font-size:20px",text:"📎 ملفات ومواد الصف · Class Materials"}));
@@ -10383,12 +10845,17 @@ function showTeacherDashboard(){
   },text:"⬆ ارفعي الملف"}));
   matCard.appendChild(uploadWrap);
 
-  /* List of uploaded materials */
-  const materials = getTeacherMaterials();
-  if(materials.length){
-    const matList = el("div",{style:"display:grid;gap:10px"});
-    materials.slice().reverse().forEach(m=>{
+  /* List of uploaded materials — paints cache, refreshes from cloud. */
+  const matListHost = el("div",{style:"display:grid;gap:10px;min-height:1px"});
+  const emptyMsg = el("p",{style:"color:#78350F;text-align:center;padding:14px;background:#FEF3C7;border-radius:10px;font-weight:600",text:"لا توجد ملفات مرفوعة بعد. ارفعي أول ملف من الأعلى."});
+  matCard.appendChild(matListHost);
+
+  function _renderMatsTeacher(mats){
+    matListHost.innerHTML = "";
+    if(!mats.length){ matListHost.appendChild(emptyMsg); return; }
+    mats.forEach(m=>{
       const date = new Date(m.uploadedAt).toLocaleDateString("ar-SA");
+      const href = m.fileUrl || m.dataUri;
       const item = el("div",{style:"background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center"});
       item.appendChild(el("div",{style:"font-size:36px;flex-shrink:0;line-height:1",text:fileEmoji(m.type)}));
       const info = el("div",{style:"flex:1;min-width:0"});
@@ -10396,22 +10863,30 @@ function showTeacherDashboard(){
       if(m.description){
         info.appendChild(el("div",{style:"font-size:13px;color:#64748B;text-align:right;margin-top:2px",text:m.description}));
       }
-      info.appendChild(el("div",{style:"font-size:11px;color:#94A3B8;margin-top:4px;direction:ltr;text-align:right",text:date+" · "+formatFileSize(m.size)+" · "+m.filename}));
+      const srcTag = m.source === "cloud" ? " · ☁ سحابة" : (m.source === "local" ? " · 💾 محلي" : "");
+      info.appendChild(el("div",{style:"font-size:11px;color:#94A3B8;margin-top:4px;direction:ltr;text-align:right",text:date+" · "+formatFileSize(m.size)+" · "+m.filename+srcTag}));
       item.appendChild(info);
       const actions = el("div",{style:"display:flex;flex-direction:column;gap:4px;flex-shrink:0"});
-      actions.appendChild(el("a",{href:m.dataUri,download:m.filename,class:"btn btn-ghost",style:"padding:6px 12px;font-size:12px;text-decoration:none",text:"⬇ تنزيل"}));
+      const openAttrs = {href:href,class:"btn btn-ghost",style:"padding:6px 12px;font-size:12px;text-decoration:none",text: m.fileUrl ? "↗ فتح" : "⬇ تنزيل"};
+      if(m.fileUrl){ openAttrs.target = "_blank"; openAttrs.rel = "noopener"; }
+      else { openAttrs.download = m.filename; }
+      actions.appendChild(el("a",openAttrs));
       actions.appendChild(el("button",{class:"btn btn-ghost",style:"padding:6px 12px;font-size:12px;color:var(--warn)",onclick:function(){
-        if(confirm("حذف «"+m.title+"»؟")){
+        if(confirm("حذف «"+m.title+"» من قائمتك المحلية؟ (الملف السحابي يبقى على الخادم)")){
           removeTeacherMaterial(m.id);
-          showTeacherDashboard();
+          _renderMatsTeacher(getTeacherMaterials());
         }
-      },text:"🗑 حذف"}));
+      },text:"🗑 إزالة من القائمة"}));
       item.appendChild(actions);
-      matList.appendChild(item);
+      matListHost.appendChild(item);
     });
-    matCard.appendChild(matList);
-  } else {
-    matCard.appendChild(el("p",{style:"color:#78350F;text-align:center;padding:14px;background:#FEF3C7;border-radius:10px;font-weight:600",text:"لا توجد ملفات مرفوعة بعد. ارفعي أول ملف من الأعلى."}));
+  }
+
+  /* Paint cache first for instant response */
+  _renderMatsTeacher(getTeacherMaterials());
+  /* Then refresh from cloud */
+  if(typeof fetchTeacherMaterials === "function"){
+    fetchTeacherMaterials().then(_renderMatsTeacher).catch(()=>{});
   }
   $main.appendChild(matCard);
 
