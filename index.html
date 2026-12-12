@@ -10111,9 +10111,11 @@ function showLogin(){
     });
   } else if(authMode === "teacher") {
     const existingAcc = AUTH.getTeacherAccount();
-    const hasAcc = !!existingAcc;
-    /* OPEN mode: preseeded account without email → one-click entry, no password at all */
-    const openMode = hasAcc && existingAcc.preseeded && !existingAcc.email;
+    /* Cloud-first login: ignore preseeded local-only accounts so the teacher
+       is forced to authenticate against Supabase on every new device. */
+    const hasRealAcc = !!(existingAcc && existingAcc.email && !existingAcc.preseeded);
+    const hasAcc = hasRealAcc;
+    const openMode = false; /* disabled — Supabase Auth is required */
     const teacherName = (existingAcc && existingAcc.name) ? existingAcc.name : "";
 
     if(openMode){
