@@ -5627,7 +5627,7 @@ function getSb(){
   if(typeof supabase === "undefined" || !supabase.createClient) return null;
   try{
     _sbClient = supabase.createClient(SB_URL, SB_KEY, {
-      auth:{ persistSession:false, autoRefreshToken:false }
+      auth:{ persistSession:true, autoRefreshToken:true, storageKey:"spark-english-sb-auth" }
     });
     return _sbClient;
   }catch(e){
@@ -5635,6 +5635,8 @@ function getSb(){
     return null;
   }
 }
+/* Alias for the teacher-login code path that calls getSupabaseClient(). */
+function getSupabaseClient(){ return getSb(); }
 
 /* Returns the current session's student name/class, or null if the
    logged-in user is the teacher or no one. */
@@ -10140,15 +10142,32 @@ function showLogin(){
       const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder:"••••"});
       pwdField.appendChild(pwdIn);
       form.appendChild(pwdField);
-      form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Create account & login"}));
-      form.addEventListener("submit", e=>{
+      const submitBtn = el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Create account & login"});
+      form.appendChild(submitBtn);
+      form.addEventListener("submit", async e=>{
         e.preventDefault();
         const email = emailIn.value.trim(), pwd = pwdIn.value.trim();
         errDiv.innerHTML = "";
         if(!email || !email.includes("@")){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please enter a valid email address."})); return; }
         if(!pwd || pwd.length < 4){ errDiv.appendChild(el("div",{class:"auth-error",text:"Password must be at least 4 characters."})); return; }
+        submitBtn.disabled = true; submitBtn.textContent = "Signing in…";
+        /* Try Supabase cloud auth first — if the teacher's account is pre-created in Supabase, this signs in and unlocks cloud reads under RLS */
+        try{
+          const sb = getSupabaseClient();
+          if(sb && sb.auth && sb.auth.signInWithPassword){
+            const { data, error } = await sb.auth.signInWithPassword({ email, password: pwd });
+            if(!error && data && data.session){
+              AUTH.setTeacherAccount(email, pwd);
+              AUTH.setSession("teacher","");
+              afterLogin();
+              return;
+            }
+          }
+        }catch(err){ /* fall through to local creation */ }
+        /* Local fallback — first-time offline setup */
         AUTH.setTeacherAccount(email, pwd);
         AUTH.setSession("teacher","");
+        submitBtn.disabled = false; submitBtn.textContent = "Create account & login";
         afterLogin();
       });
     } else {
@@ -10163,13 +10182,36 @@ function showLogin(){
       const pwdIn = el("input",{id:"t-pwd",type:"password","aria-required":"true",placeholder:"••••"});
       pwdField.appendChild(pwdIn);
       form.appendChild(pwdField);
-      form.appendChild(el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Login as teacher · دخول"}));
-      form.addEventListener("submit", e=>{
+      const loginBtn = el("button",{class:"btn btn-skills",type:"submit",style:"width:100%;justify-content:center",text:"Login as teacher · دخول"});
+      form.appendChild(loginBtn);
+      form.addEventListener("submit", async e=>{
         e.preventDefault();
         const email = emailIn.value.trim(), pwd = pwdIn.value.trim();
         errDiv.innerHTML = "";
         if(!email || !pwd){ errDiv.appendChild(el("div",{class:"auth-error",text:"Please fill both fields."})); return; }
-        if(!AUTH.checkTeacherAccount(email, pwd)){ errDiv.appendChild(el("div",{class:"auth-error",text:"Email or password is incorrect."})); return; }
+        loginBtn.disabled = true; loginBtn.textContent = "Signing in…";
+        /* Try Supabase cloud auth first — on success the teacher can read cloud progress/submissions under RLS */
+        let cloudOK = false;
+        try{
+          const sb = getSupabaseClient();
+          if(sb && sb.auth && sb.auth.signInWithPassword){
+            const { data, error } = await sb.auth.signInWithPassword({ email, password: pwd });
+            if(!error && data && data.session){ cloudOK = true; }
+          }
+        }catch(err){ /* fall through to local check */ }
+        if(cloudOK){
+          /* Keep local copy in sync so the account stays usable offline */
+          AUTH.setTeacherAccount(email, pwd);
+          AUTH.setSession("teacher","");
+          afterLogin();
+          return;
+        }
+        /* Local fallback — accept if the credentials match the local account (offline / legacy) */
+        if(!AUTH.checkTeacherAccount(email, pwd)){
+          loginBtn.disabled = false; loginBtn.textContent = "Login as teacher · دخول";
+          errDiv.appendChild(el("div",{class:"auth-error",text:"Email or password is incorrect."}));
+          return;
+        }
         AUTH.setSession("teacher","");
         afterLogin();
       });
